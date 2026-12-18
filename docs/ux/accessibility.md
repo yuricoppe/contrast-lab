@@ -10,7 +10,14 @@ WCAG 2.2 nível AA em toda a interface, como exige o `AGENTS.md`. Uma ferramenta
 
 Toda tarefa precisa ser possível só com teclado, com leitor de tela e com ampliação de tela em 200%, porque as personas podem depender disso. [persona: Bia] [persona: Rafa]
 
-> Pendente: quais leitores de tela e navegadores são testados, e se toque (celular) é suportado.
+Mínimo testado antes de cada release [decisão do dono, 2026-12-18]:
+
+| Tipo | O que é testado |
+| --- | --- |
+| Leitor de tela | NVDA com Chrome no Windows; VoiceOver com Safari no macOS. VoiceOver no iOS como melhor esforço. |
+| Navegador | As duas últimas versões de Chrome, Firefox, Safari e Edge. |
+| Ampliação | Zoom do navegador a 200% e a lupa do sistema operacional. |
+| Toque | Suportado: alvos de pelo menos 24 por 24 px CSS, nada que dependa de arrastar ou de passar o mouse por cima. [princípio 2] |
 
 ## Padrões de interação
 

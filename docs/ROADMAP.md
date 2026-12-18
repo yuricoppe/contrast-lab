@@ -6,7 +6,7 @@ Toda slice termina com: checks do CI verdes, [definição de pronto de UX](./ux/
 
 ## Ordem de trabalho
 
-> Pendente: qual é a primeira coisa que a persona principal precisa conseguir fazer? A primeira slice também escolhe a stack e registra a escolha num ADR.
+As slices seguem a prioridade dos jobs: J1 → J2 → J4 → J3 ([jobs.md](./ux/jobs.md)). A primeira slice entrega J1 de ponta a ponta e também escolhe a stack, registrada num ADR. [decisão do dono, 2026-12-18]
 
 | # | Slice | Persona passa a conseguir | Depende de | Issue |
 | --- | --- | --- | --- | --- |

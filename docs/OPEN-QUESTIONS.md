@@ -17,6 +17,12 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Personas** (2026-12-18): Bia, designer de produto, é a principal; Rafa, dev front-end, é a secundária. As duas são hipóteses. Baixa visão, uso só por teclado e leitor de tela entram como necessidades das duas, não como persona separada. [ux/personas.md](./ux/personas.md)
 - **Modelo do produto** (2026-12-18): gratuito, sem conta, tudo no navegador, estado no link. [ADR 0001](./adr/0001-sem-conta-tudo-no-navegador.md)
 
+- **Jobs e ordem** (2026-12-18): J1 verificar um par, J2 corrigir um par que falha, J3 ver a paleta inteira, J4 verificar cores vindas do código; prioridade J1 → J2 → J4 → J3. [ux/jobs.md](./ux/jobs.md)
+- **Plataforma** (2026-12-18): desktop primeiro, funcionando até 320 px e por toque. [ux/principles.md](./ux/principles.md)
+- **Tecnologias assistivas testadas** (2026-12-18): NVDA + Chrome, VoiceOver + Safari (macOS), VoiceOver iOS como melhor esforço; duas últimas versões dos quatro navegadores principais; zoom a 200% e lupa. [ux/accessibility.md](./ux/accessibility.md)
+- **Tom de voz** (2026-12-18): direto e técnico, critério sempre visível, explicação a um clique. [ux/voice.md](./ux/voice.md)
+- **Validação** (2026-12-18): rodadas de UX do dono a cada build e 5 conversas com tarefa quando a primeira slice estiver no ar. [ux/validation.md](./ux/validation.md)
+
 ## Assumidas em nome do dono
 
 2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)

@@ -2,7 +2,10 @@
 
 ## Tom
 
-> Pendente: qual é o tom do Contrast Lab? Técnico e direto, ou didático para quem não conhece o WCAG?
+Direto e técnico. O número e o nome do **Critério** ficam sempre visíveis; a explicação mais longa fica a um clique, para não atrapalhar quem já conhece o WCAG. [princípio 3] [persona: Bia] [decisão do dono, 2026-12-18]
+
+- Antes: "Ótimo! Seu contraste está bom 🎉"
+- Depois: "Passa no 1.4.3 AA — texto normal, mínimo 4.5:1"
 
 ## Vocabulário
 
