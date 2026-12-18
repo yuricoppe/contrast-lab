@@ -57,14 +57,14 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 | Aviso de link com valor inválido | visível, ausente | protótipo, variante A |
 | Amostra do par (texto e elemento sobre o fundo) | par válido; sem par (campo inválido ou fundo transparente); primeiro plano com alfa | protótipo, variante A |
 | Razão de contraste | valor; sem valor | protótipo, variante A |
-| Tabela de resultado | com resultado (passa e falha por célula, "não se aplica"); sem resultado (qual campo corrigir); fundo transparente | protótipo, variante A |
+| Tabela de resultado | com resultado (passa e falha por célula, "não se aplica"); sem resultado (qual campo corrigir); fundo transparente ("Sem resultado: corrija a cor de fundo."); em telas estreitas, uma linha por Uso com o nível em cada veredito | protótipo, variante A |
 | Explicação dos critérios (abre e fecha) | fechada, aberta, foco | protótipo, variante A |
-| Vista inteira | tema claro, tema escuro; desktop; até 320 px; zoom de 200% | protótipo, variante A |
+| Vista inteira | tema claro, tema escuro; desktop; até 320 px; zoom de 200% | protótipo, variante A (temas, desktop e 320 px; o zoom de 200% decorre do reflow em 320 px) |
 
 **Casos de borda:**
 
 - *Dados e vazio.* Não há tela vazia: sem estado no link, abre o Exemplo (#808080 sobre #FFFFFF, razão 3,94:1, falha no texto normal AA, passa no texto grande AA e no elemento gráfico AA). Com par no link, o link manda. [decisão do dono, 2026-12-18]
-- *Texto longo.* Um valor muito longo colado fica no campo, quebra sem estourar o layout e recebe o erro.
+- *Texto longo.* Um valor muito longo colado fica inteiro no campo, que rola por dentro sem alargar o layout; a mensagem de erro abaixo quebra linha. (Um campo de uma linha não quebra texto: ver suposição 13 em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md).)
 - *Espaços.* Espaços antes e depois do valor são ignorados.
 - *Maiúsculas.* Hex em maiúsculas ou minúsculas é aceito; o link guarda o valor normalizado.
 - *Digitação parcial.* O erro aparece ao sair do campo ou ao colar, nunca a cada tecla; enquanto a pessoa digita um valor incompleto, a tabela não muda.
@@ -83,6 +83,7 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 - Sem widget complexo próprio: campos de texto nativos com rótulo visível, `input type="color"` nativo para o seletor, botões, `details` nativo para a explicação, tabela com cabeçalhos de linha e de coluna ([accessibility.md](../ux/accessibility.md)).
 - **Caminho de teclado:** Tab para o campo do primeiro plano → amostra do seletor do primeiro plano → botão Inverter cores → campo de fundo → amostra do seletor de fundo → Copiar link → tabela de resultado (lida pelo leitor de tela) → explicação dos critérios. A ordem de Tab segue a ordem visual em todas as larguras.
 - **Anúncios:** região viva educada com o resumo depois de ~0,5 s sem digitar ("Razão 3,94 para 1. Passa em 2 de 5 critérios."); "Sem resultado: corrija a cor de fundo." quando a tabela some; "Link copiado" ao copiar. O erro fica associado ao campo, que é marcado como inválido.
+- **Amostra do par:** é conteúdo da pessoa, não texto da interface, e pode falhar de propósito (o Exemplo falha). Tem papel de imagem e nome acessível que diz as duas cores ("Amostra: #808080 sobre #FFFFFF"); fica fora do requisito de 7:1 do princípio 5. [#5, protótipo]
 - **Veredito sem depender de cor:** cada célula tem ícone e palavra ("Passa", "Falha"), nunca só cor. [princípio 4]
 - **Alvos:** todos os controles com pelo menos 24 por 24 px CSS. Nada depende de arrastar nem de passar o mouse por cima. [princípio 2]
 - **Contraste da própria interface:** texto em 7:1 (4,5:1 para texto grande) nos dois temas; controles e foco em 3:1. [princípio 5]
@@ -102,6 +103,8 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 | Linhas | "Texto normal"; "Texto grande (a partir de 24 px, ou 18,66 px em negrito)"; "Elemento gráfico (ícones, bordas, indicador de foco)" |
 | Célula que passa | "Passa — 1.4.3, mínimo 4,5:1" (critério e mínimo de cada célula: texto normal 1.4.3 4,5:1 e 1.4.6 7:1; texto grande 1.4.3 3:1 e 1.4.6 4,5:1; elemento gráfico 1.4.11 3:1) |
 | Célula que falha | "Falha — 1.4.3, mínimo 4,5:1" |
+| Veredito em telas estreitas (sem o cabeçalho de colunas) | "AA: Passa — 1.4.3, mínimo 3:1" / "AAA: Falha — 1.4.6, mínimo 4,5:1"; "AAA: não se aplica" [#5, protótipo] |
+| Nome da amostra (leitor de tela) | "Amostra: #808080 sobre #FFFFFF" |
 | Elemento gráfico, AAA | "Não se aplica" |
 | Erro no campo | "Não é uma cor. Use hex, por exemplo #1F2937." |
 | Sem resultado | "Sem resultado: corrija a cor de fundo." / "Sem resultado: corrija a cor do primeiro plano." |
@@ -134,7 +137,7 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
   - caminho de teclado completo: colar as duas cores, inverter, copiar link, ler a tabela;
   - valor inválido: o erro aparece no campo ao sair e a tabela some;
   - abrir um link válido e um com valor inválido;
-  - tema escuro e claro e largura de 320 px, com axe sem violações.
+  - tema escuro e claro e largura de 320 px, com axe sem violações. A amostra do par fica fora da regra de contraste do axe, porque mostra as cores da pessoa; todo o resto da vista é checado.
 - **Teste dos tokens:** cada par de tokens de texto passa em 7:1 nos dois temas, verificado pelo módulo de contraste.
 - **Referências:** não há testes no repositório ainda; esta slice cria os primeiros.
 
@@ -149,7 +152,8 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 ## Notas
 
 - **Pré-requisitos do dono:** o preview por pull request depende de vincular o projeto na Vercel (em aberto em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md)); sem ele, a definição de pronto ("preview revisado") não fecha.
-- **Design:** a matriz de estados vem da variante A do protótipo ([#5](https://github.com/yuricoppe/contrast-lab/issues/5)). Cada estado da matriz existe nele, pelo parâmetro `?state=`.
+- **O protótipo cobre** os estados Exemplo, Pronto, Inválido, Fundo transparente, primeiro plano com alfa, link inválido e Link copiado (parâmetro `?state=`), nos temas claro e escuro, no desktop e em 320 px. Hover, foco, pressionado e a explicação aberta vêm da interação; texto longo e zoom de 200% não têm estado próprio no protótipo.
+- **O que o protótipo ensinou** ([#5](https://github.com/yuricoppe/contrast-lab/issues/5)), já refletido acima: a amostra precisa de nome acessível e fica fora da regra de contraste do axe; em telas estreitas cada veredito diz o nível. O protótipo também mostrou dois erros que a implementação não pode repetir: a tabela mudava enquanto a pessoa ainda digitava, e "Sem resultado" e "Link copiado" não eram anunciados. A spec já pede o contrário (Casos de borda e Acessibilidade).
 - Suposições registradas em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md):
   - **5.** Nesta slice, só hex; os outros formatos ficam para a slice de J4.
   - **6.** Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo (I-07).

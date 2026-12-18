@@ -80,6 +80,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
     Se estiver errada: muda uma linha de microcopy e um caso de borda.
 12. **Enquanto a vista Par está vazia (#4 até #7), ela diz "Em construção: a verificação de pares de cores ainda não está disponível."** (2026-12-18) A regra 14 do `AGENTS.md` pede que a interface diga o que ainda não funciona; o texto some quando o estado Exemplo chegar (#7).
     Se estiver errada: muda uma linha de microcopy temporária.
+13. **Um valor muito longo fica inteiro no campo de uma linha, que rola por dentro; só a mensagem de erro quebra linha.** (2026-12-18) A spec dizia que o valor "quebra", o que um campo de uma linha não faz. [#5](https://github.com/yuricoppe/contrast-lab/issues/5)
+    Se estiver errada: os campos viram áreas de texto de várias linhas, o que muda o layout da variante A e o comportamento de colar.
 
 ## Em aberto
 
