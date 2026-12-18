@@ -1,0 +1,7 @@
+# Only the ecosystems in use. npm is added when the stack lands (see AGENTS.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
