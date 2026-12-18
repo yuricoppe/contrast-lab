@@ -8,5 +8,4 @@ Origens: **dono** (pedido do dono), **rodada N** ([link](./ux/rounds/)), **pesqu
 
 | # | Ideia | Origem | Estado |
 | --- | --- | --- | --- |
-
-Nenhuma ideia registrada ainda.
+| I-01 | Plugin do Figma que verifica e corrige pares sem sair do Figma, eliminando o copiar e colar das etapas 2 e 6 da jornada de J1 | dono | anotada |

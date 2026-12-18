@@ -23,6 +23,12 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Tom de voz** (2026-12-18): direto e técnico, critério sempre visível, explicação a um clique. [ux/voice.md](./ux/voice.md)
 - **Validação** (2026-12-18): rodadas de UX do dono a cada build e 5 conversas com tarefa quando a primeira slice estiver no ar. [ux/validation.md](./ux/validation.md)
 
+- **Vistas** (2026-12-18): **Par** (J1, J2, J4) e **Paleta** (J3), cada uma com link próprio. [ux/information-architecture.md](./ux/information-architecture.md)
+- **Resultado por Uso** (2026-12-18): sempre os três **Usos** de uma vez, com AA e AAA. [GLOSSARY.md](../GLOSSARY.md)
+- **Transparência** (2026-12-18): alfa no primeiro plano é combinado sobre o fundo; fundo com alfa é recusado com explicação. [ux/flows.md](./ux/flows.md)
+- **Estado inicial** (2026-12-18): sem estado no link, a vista Par abre com um par de exemplo que falha, já com resultado e correção. [ux/information-architecture.md](./ux/information-architecture.md)
+- **Jornada de J1** (2026-12-18): o produto cobre abrir, colar e ler, corrigir e compartilhar; o plugin do Figma vira I-01, anotada. [ux/journeys.md](./ux/journeys.md)
+
 ## Assumidas em nome do dono
 
 2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)
