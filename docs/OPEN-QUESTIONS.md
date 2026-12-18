@@ -11,6 +11,7 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Fonte de design** (2026-12-18): nenhuma por enquanto. O design nasce de protótipos e specs.
 - **Deploy** (2026-12-18): Vercel, com um preview por pull request. Produção só recebe um deploy já testado, promovido no release.
 - **Comandos e CI** (2026-12-18): sem código ainda, então os comandos ficam como ausentes e o CI só verifica o bloco do keel. A stack é escolhida na primeira slice e registrada num ADR.
+- **Configurações do repositório** (2026-12-18): proteção da `main` (pull request e check `agents-block` obrigatórios, sem force-push), alerta privado de vulnerabilidade, varredura de segredos com proteção no push, alertas e atualizações de segurança do Dependabot.
 
 ## Assumidas em nome do dono
 
@@ -24,4 +25,3 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 ## Em aberto
 
 - **Vincular o projeto na Vercel.** Só o dono pode instalar o app da Vercel no GitHub e vincular o projeto. Até lá não há preview por pull request.
-- **Configurações do repositório** (proteção da `main`, alerta privado de vulnerabilidade, varredura de segredos, Dependabot). Cada uma depende de um sim explícito do dono.
