@@ -42,10 +42,15 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Fora de escopo** (2026-12-18): conta, extrair cores de imagem, simular deficiência de visão de cores. [ROADMAP.md](./ROADMAP.md)
 - **Definição de pronto** (2026-12-18): a razão confere com referências nos casos de teste. [ux/definition-of-done.md](./ux/definition-of-done.md)
 
+- **APCA** (2026-12-18): fora por enquanto; a Razão de contraste segue o WCAG 2.2. O Lc ao lado do resultado fica anotado (I-12) e é reavaliado quando o WCAG 3 definir o algoritmo. (Antes suposição 2.) [research: contrast-checkers-2026](./research/contrast-checkers-2026.md)
+- **Correção** (2026-12-18): a cor mais próxima que atinge o Alvo, mudando só a luminosidade em OKLCH; a pessoa escolhe qual cor muda; até duas opções; antes e depois visíveis. [ux/flows.md](./ux/flows.md)
+- **Alvo** (2026-12-18): padrão no critério AA mais exigente que falha; trocável; Alvo inalcançável é um estado desenhado. [ux/flows.md](./ux/flows.md)
+- **Formatos de cor** (2026-12-18): hex 3/4/6/8, rgb, hsl, oklch e nomes; fora do sRGB é mapeado com aviso; a Correção volta no formato de entrada. [ux/flows.md](./ux/flows.md)
+- **Tokens e variáveis CSS** (2026-12-18): entram na slice de J3, como forma de montar a Paleta. [IDEAS.md](./IDEAS.md), I-14
+- **Escopo deste grill** (2026-12-18): J1, J2 e J4; os detalhes de J3 ficam para um grill próprio.
+
 ## Assumidas em nome do dono
 
-2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)
-   Se estiver errada: mudam a definição de **Razão de contraste** no glossário, a fórmula, os limites exibidos e a forma de mostrar o resultado (o APCA não é uma razão).
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
    Se estiver errada: muda o prazo em [SECURITY.md](../SECURITY.md).
 

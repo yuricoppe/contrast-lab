@@ -21,4 +21,4 @@ Origens: **dono** (pedido do dono), **rodada N** ([link](./ux/rounds/)), **pesqu
 | I-11 | Campos com nome visível e um resumo por mudança em região viva educada (O-08) | [pesquisa](./research/contrast-checkers-2026.md) | anotada |
 | I-12 | Mostrar o Lc do APCA ao lado da Razão de contraste, rotulado como rascunho (O-09) | [pesquisa](./research/contrast-checkers-2026.md) | anotada |
 | I-13 | Antes e depois de cada correção, dizendo qual cor mudou e quanto (O-10) | [pesquisa](./research/contrast-checkers-2026.md) | anotada |
-| I-14 | Colar custom properties CSS ou JSON de tokens e montar os pares pelos nomes (O-11) | [pesquisa](./research/contrast-checkers-2026.md) | anotada |
+| I-14 | Colar custom properties CSS ou JSON de tokens e montar os pares pelos nomes (O-11) | [pesquisa](./research/contrast-checkers-2026.md) | anotada (depende de I-04) |

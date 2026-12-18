@@ -33,4 +33,16 @@ Mínimo testado antes de cada release [decisão do dono, 2026-12-18]:
 | Leitor de tela | Cada campo tem rótulo visível ("Cor do primeiro plano", "Cor de fundo"); erro associado ao campo e campo marcado como inválido. Ao mudar o resultado, uma região viva educada anuncia o resumo depois de ~0,5 s sem digitar. A tabela tem cabeçalhos de linha (Uso) e de coluna (AA, AAA). |
 | Ampliação | A 200% e até 320 px de largura, campos e tabela empilham sem rolagem horizontal; o resultado fica logo abaixo dos campos, perto de onde a pessoa digitou. |
 
-> Pendente: J2, J3 e J4.
+### J2 - Corrigir um Par de cores que falha ([F2](./flows.md))
+
+| Quem | Como completa |
+| --- | --- |
+| Só teclado | A escolha da cor que muda é um grupo de opções (setas trocam entre primeiro plano e fundo); o **Alvo** é um seletor nativo; cada **Correção** é um botão ("Aplicar #3B4A5C, mais escura"). Tudo na ordem visual, depois da tabela de resultado. |
+| Leitor de tela | Cada botão de Correção diz a cor, o sentido e a razão que ela atinge. Ao aplicar, a região viva anuncia o novo resumo. Alvo inalcançável é anunciado com a oferta de mudar a outra cor. |
+| Ampliação | Antes e depois ficam lado a lado e empilham em telas estreitas; a diferença é dita em texto, não só mostrada na amostra. |
+
+### J4 - Verificar cores vindas do código
+
+Mesmo caminho de J1 ([F1](./flows.md)); o aviso de cor fora do sRGB fica associado ao campo e é lido pelo leitor de tela.
+
+> Pendente: J3, num grill próprio.

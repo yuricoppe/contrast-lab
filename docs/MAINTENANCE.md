@@ -7,7 +7,7 @@ O Contrast Lab mostra se um **Par de cores** passa num critério do WCAG. O maio
 | Rotina | Cadência | Como | Última vez |
 | --- | --- | --- | --- |
 | Dependências | semanal via Dependabot (GitHub Actions: mensal) | um PR por atualização; versão major em PR próprio, com o changelog lido | |
-| Norma WCAG | a cada 6 meses e a cada nova versão publicada pelo W3C | reler os critérios 1.4.3, 1.4.6 e 1.4.11 e o estado do WCAG 3 (APCA); atualizar a tabela abaixo e a suposição 2 em `OPEN-QUESTIONS.md` | |
+| Norma WCAG | a cada 6 meses e a cada nova versão publicada pelo W3C | reler os critérios 1.4.3, 1.4.6 e 1.4.11 e o estado do WCAG 3 (APCA); atualizar a tabela abaixo e reavaliar I-12 e a decisão sobre APCA em `OPEN-QUESTIONS.md` | |
 
 ## Dados externos
 

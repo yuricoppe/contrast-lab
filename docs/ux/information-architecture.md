@@ -18,7 +18,7 @@ Até a slice de J3, a vista **Par** é o produto inteiro.
 - Um **Par de cores** é avaliado em cada **Uso** (texto normal, texto grande, elemento gráfico), e cada Uso tem um **Critério** AA e, para texto, um AAA.
 - Uma **Paleta** gera os pares que a vista Paleta mostra.
 
-> Pendente: o objeto da correção sugerida (J2) e o nome dele, que dependem de como a correção é calculada.
+- Quando um par não atinge o **Alvo**, a vista **Par** mostra até duas **Correções** para a cor escolhida. Aplicar uma substitui aquela cor no par. [job: J2] [decisão do dono, 2026-12-18]
 
 ## O que mora onde
 

@@ -2,8 +2,6 @@
 
 Ferramenta web em que designers e desenvolvedores verificam o contraste de cada **Par de cores** contra o WCAG e corrigem os que não passam.
 
-> Pendente: como se chama a cor que o Contrast Lab sugere para corrigir um par que falha? Entra aqui antes de aparecer em código ou copy.
-
 ## Linguagem
 
 **Par de cores**:
@@ -11,7 +9,7 @@ Uma cor de primeiro plano (texto, ícone ou borda) e a cor de fundo sobre a qual
 _Evitar_: combinação, dupla, par de contraste
 
 **Razão de contraste**:
-O número de 1:1 a 21:1 que o WCAG calcula a partir da luminância relativa das duas cores de um **Par de cores**. [ver suposição 2 em docs/OPEN-QUESTIONS.md]
+O número de 1:1 a 21:1 que o WCAG 2.2 calcula a partir da luminância relativa das duas cores de um **Par de cores**.
 _Evitar_: nota de contraste, score
 
 **Critério**:
@@ -25,6 +23,14 @@ _Evitar_: tipo, categoria, tamanho
 **Paleta**:
 O conjunto de cores com que a pessoa trabalha, do qual saem os **Pares de cores** possíveis.
 _Evitar_: tema, esquema de cores
+
+**Correção**:
+A cor que substitui uma das duas cores de um **Par de cores** que falha: a mais próxima da original que atinge o **Alvo**, mudando só a luminosidade.
+_Evitar_: sugestão, ajuste, fix
+
+**Alvo**:
+O **Uso** e o nível (AA ou AAA) que uma **Correção** precisa atingir.
+_Evitar_: meta, objetivo, nível desejado
 
 ## Telas
 

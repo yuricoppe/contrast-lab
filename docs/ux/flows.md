@@ -41,7 +41,32 @@ Casos de borda considerados:
 - Valor muito longo colado: o campo mantém o texto, quebra sem estourar o layout e mostra o erro.
 - Link editado à mão ou cortado: tratado na abertura (linha 3).
 
-> Pendente: quais formatos de cor são aceitos (depende da pesquisa de concorrentes).
-> Pendente: F2 - Corrigir um Par de cores que falha [job: J2], que depende da pesquisa de concorrentes.
+Formatos aceitos [persona: Rafa] [job: J4] [research: contrast-checkers-2026] [decisão do dono, 2026-12-18]:
+- hex de 3, 4, 6 e 8 dígitos, com ou sem `#`; `rgb()`, `hsl()`, `oklch()`; nomes de cor do CSS;
+- uma cor `oklch()` fora do sRGB é mapeada para o sRGB pela regra do CSS Color 4, com o aviso de que o cálculo usou a cor mapeada (o contraste do WCAG é definido em sRGB);
+- `lab()`, `lch()`, `color()` e `var()` ficam fora por ora e recebem o erro "não é uma cor" com a lista do que é aceito.
+
+## F2 - Corrigir um Par de cores que falha [job: J2]
+
+Estados: Passa no Alvo, Com Correção, Alvo inalcançável
+
+A **Correção** é a cor mais próxima da original que atinge o **Alvo**, mudando só a luminosidade e mantendo matiz e croma em OKLCH. A pessoa escolhe qual cor muda (primeiro plano por padrão). Quando há solução nos dois sentidos, aparecem as duas, a mais próxima primeiro. Cada Correção mostra antes e depois, qual cor mudou e quanto. O **Alvo** padrão é o critério AA mais exigente que falha (quase sempre 1.4.3, texto normal, 4.5:1) e pode ser trocado por qualquer Uso e nível. A Correção volta no formato em que a cor foi informada. [persona: Bia] [research: contrast-checkers-2026] [decisão do dono, 2026-12-18]
+
+| De | Evento | Para | O que a tela mostra |
+| --- | --- | --- | --- |
+| (F1 Pronto) | o par atinge o Alvo | Passa no Alvo | nenhuma Correção; o Alvo continua trocável |
+| (F1 Pronto) | o par não atinge o Alvo e há solução mudando a cor escolhida | Com Correção | uma ou duas Correções (mais clara, mais escura), cada uma com antes e depois e a variação de luminosidade |
+| (F1 Pronto) | nem a cor mais clara nem a mais escura atinge o Alvo | Alvo inalcançável | a explicação de que mudar esta cor não basta, com a oferta de mudar a outra cor |
+| Com Correção, Alvo inalcançável | troca a cor que muda (primeiro plano, fundo) | Com Correção ou Alvo inalcançável | as Correções recalculadas para a outra cor |
+| qualquer | troca o Alvo | Passa no Alvo, Com Correção ou Alvo inalcançável | o resultado para o novo Alvo |
+| Com Correção | aplica uma Correção | (F1 Pronto) | a cor nova no campo, no formato original; o resultado recalculado; o link atualizado |
+
+Casos de borda considerados:
+- As duas cores com a mesma luminosidade (razão 1:1): há Correção nos dois sentidos.
+- Primeiro plano com alfa: a Correção muda a luminosidade da cor base e mantém o alfa; o cálculo continua sobre a cor composta.
+- Cor fora do sRGB: a Correção é calculada sobre a cor mapeada, e o aviso de F1 continua visível.
+
+> Pendente: o formato da Correção quando a cor foi informada por nome (por exemplo `red`).
+> Pendente: como desfazer uma Correção aplicada.
 
 > Pendente: quais são os fluxos críticos? O provável primeiro é "verificar um Par de cores": informar duas cores, ver a Razão de contraste e o resultado em cada Critério. Ele depende de [jobs.md](./jobs.md).
