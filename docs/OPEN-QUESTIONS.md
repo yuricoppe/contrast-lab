@@ -56,12 +56,12 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Princípios** (2026-12-18): os cinco atuais bastam por ora. [ux/principles.md](./ux/principles.md)
 - **Design system e stack** (2026-12-18): biblioteca, tokens, escalas e pares de tokens ficam para a primeira slice, via `/keel:to-spec`.
 
+- **Stack** (2026-12-18): site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe. (Antes suposição 4.) [ADR 0002](./adr/0002-stack-vite-react-typescript.md)
+
 ## Assumidas em nome do dono
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
    Se estiver errada: muda o prazo em [SECURITY.md](../SECURITY.md).
-4. **Stack: site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe.** (2026-12-18) [ADR 0002](./adr/0002-stack-vite-react-typescript.md), proposto.
-   Se estiver errada: a primeira slice ainda não tem código; trocar agora custa só reescrever o ADR, a spec ([spec](./specs/verificar-par-de-cores.md)) e os comandos. Depois do primeiro pull request de código, custa reescrever a interface (a lógica fica em TypeScript puro e sobrevive).
 5. **A primeira slice aceita só hex (3, 4, 6 e 8 dígitos, com ou sem `#`); `rgb()`, `hsl()`, `oklch()` e nomes ficam para a slice de J4.** (2026-12-18)
    Se estiver errada: o leitor de cor da primeira slice cresce, e provavelmente uma biblioteca de cor entra já nela.
 6. **Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo.** (2026-12-18) I-07.

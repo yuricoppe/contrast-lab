@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Stack: site estático com Vite, React e TypeScript
 
-Assumido pelo agente em 2026-12-18, no modo assumir (suposição 4 em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md)), ao escrever a spec da primeira slice; fica `proposed` até o dono confirmar. O Contrast Lab não tem servidor ([ADR 0001](./0001-sem-conta-tudo-no-navegador.md)), então a stack é um site estático: Vite para build, React para a interface, TypeScript em todo o código, pnpm como gerenciador de pacotes, Node 24 LTS. Testes com Vitest para a lógica e Playwright com axe para o navegador. Deploy estático na Vercel.
+Proposto pelo agente em 2026-12-18, ao escrever a spec da primeira slice, e aceito pelo dono no mesmo dia (antes suposição 4 em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md)). O Contrast Lab não tem servidor ([ADR 0001](./0001-sem-conta-tudo-no-navegador.md)), então a stack é um site estático: Vite para build, React para a interface, TypeScript em todo o código, pnpm como gerenciador de pacotes, Node 24 LTS. Testes com Vitest para a lógica e Playwright com axe para o navegador. Deploy estático na Vercel.
 
 ## Considered Options
 

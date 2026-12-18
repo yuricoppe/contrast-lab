@@ -1,8 +1,8 @@
 # Verificar um Par de cores
 
-Spec escrita em 2026-12-18. Issue pai: #{N} (preenchido por to-tickets). Origem: sessão de grill de 2026-12-18 (rodadas 1 a 7); [pesquisa de concorrentes](../research/contrast-checkers-2026.md); ideias I-07 a I-11.
+Spec escrita em 2026-12-18. Issue pai: [#2](https://github.com/yuricoppe/contrast-lab/issues/2). Origem: sessão de grill de 2026-12-18 (rodadas 1 a 7); [pesquisa de concorrentes](../research/contrast-checkers-2026.md); ideias I-07 a I-11.
 
-Esta é a primeira slice do [ROADMAP](../ROADMAP.md): entrega J1 de ponta a ponta e estabelece a stack ([ADR 0002](../adr/0002-stack-vite-react-typescript.md), proposto) e a base do design system.
+Esta é a primeira slice do [ROADMAP](../ROADMAP.md): entrega J1 de ponta a ponta e estabelece a stack ([ADR 0002](../adr/0002-stack-vite-react-typescript.md)) e a base do design system.
 
 ## Problema
 
@@ -115,7 +115,7 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 
 ## Decisões de implementação
 
-- **Stack:** site estático com Vite, React e TypeScript, pnpm, Node 24 LTS; Vitest e Playwright com axe ([ADR 0002](../adr/0002-stack-vite-react-typescript.md), proposto).
+- **Stack:** site estático com Vite, React e TypeScript, pnpm, Node 24 LTS; Vitest e Playwright com axe ([ADR 0002](../adr/0002-stack-vite-react-typescript.md)).
 - **Módulo de contraste** (TypeScript puro, sem interface): recebe duas cores, compõe o primeiro plano com alfa sobre o fundo, calcula a luminância relativa e a Razão de contraste pelo WCAG 2.2 e devolve, para cada Uso e nível, o veredito, o Critério e o mínimo. Compara sempre pelo valor exato (≥ mínimo) e oferece a razão formatada truncada em duas casas com vírgula.
 - **Leitor de cor desta slice:** aceita hex de 3, 4, 6 e 8 dígitos, com ou sem `#`, ignorando espaços e maiúsculas; devolve a cor ou um erro, nunca lança exceção nem trava, com qualquer entrada (regra 25 do `AGENTS.md`). Os demais formatos chegam na slice de J4.
 - **Máquina de estados da vista Par:** um módulo TypeScript puro que implementa F1: recebe eventos (abrir com link, editar campo, sair do campo, colar, inverter, copiar link) e devolve o estado (Exemplo, Pronto, Inválido, Fundo transparente), os erros por campo, o resultado, o resumo a anunciar e o link a gravar. A interface React só desenha esse estado e envia eventos.
@@ -151,7 +151,6 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 - **Pré-requisitos do dono:** o preview por pull request depende de vincular o projeto na Vercel (em aberto em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md)); sem ele, a definição de pronto ("preview revisado") não fecha.
 - **Design a desenhar:** toda a matriz de estados está "a desenhar". O layout da vista Par precisa ser decidido antes de construir, por um protótipo (`/keel:prototype`) com variantes do layout, ou pelo próprio primeiro pull request de interface, revisado no preview.
 - Suposições registradas em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md):
-  - **4.** A stack do [ADR 0002](../adr/0002-stack-vite-react-typescript.md).
   - **5.** Nesta slice, só hex; os outros formatos ficam para a slice de J4.
   - **6.** Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo (I-07).
   - **7.** A explicação dos critérios é um bloco que abre e fecha, abaixo da tabela.
