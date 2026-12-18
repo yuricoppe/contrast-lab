@@ -76,6 +76,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
     Se estiver errada: mudam os tokens; nenhum fluxo muda.
 11. **Se o navegador negar a cópia, a tela pede para copiar o endereço da barra.** (2026-12-18)
     Se estiver errada: muda uma linha de microcopy e um caso de borda.
+12. **Enquanto a vista Par está vazia (#4 até #7), ela diz "Em construção: a verificação de pares de cores ainda não está disponível."** (2026-12-18) A regra 14 do `AGENTS.md` pede que a interface diga o que ainda não funciona; o texto some quando o estado Exemplo chegar (#7).
+    Se estiver errada: muda uma linha de microcopy temporária.
 
 ## Em aberto
 

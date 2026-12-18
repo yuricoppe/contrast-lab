@@ -1,0 +1,38 @@
+/* Every colour, size and spacing comes from tokens.css (generated). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.par-view {
+  max-width: var(--layout-content-max-width);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.par-view__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xxlarge);
+  line-height: var(--line-height-heading);
+}
+
+.par-view__intro {
+  margin: 0;
+  color: var(--color-text-muted);
+}
