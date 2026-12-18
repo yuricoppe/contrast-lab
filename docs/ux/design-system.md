@@ -22,7 +22,7 @@ Decidido até aqui [decisão do dono, 2026-12-18]:
 - **Papéis de cor:** só tons neutros na interface; nenhuma cor de marca nem de status (verde e vermelho). O veredito usa ícone e palavra. [princípio 4]
 - **Temas:** claro e escuro, seguindo a preferência do sistema. A amostra do **Par de cores** mostra exatamente as cores informadas, em qualquer tema.
 
-Espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, escala de razão 1,25; um único movimento (a confirmação aparecendo e sumindo), desligado com movimento reduzido. [suposição 10](../OPEN-QUESTIONS.md)
+Campos e botões com 48 px de altura (`space` 12), o que deixa os alvos bem acima de 24 px e alinha campo, amostra de cor e botão. [#5, protótipo variante A] Espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, escala de razão 1,25; um único movimento (a confirmação aparecendo e sumindo), desligado com movimento reduzido. [suposição 10](../OPEN-QUESTIONS.md)
 
 ## Pares de contraste permitidos para texto
 
