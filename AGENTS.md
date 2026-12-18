@@ -78,7 +78,7 @@ Contrast Lab is a web tool where designers and developers check each PAR DE CORE
 Commands (run the ones that cover what you changed):
 
 ```sh
-pnpm install --frozen-lockfile   # Node 24 (.nvmrc), pnpm 11
+pnpm install --frozen-lockfile   # Node 24 (.nvmrc), pnpm from packageManager
 pnpm dev                         # Vite dev server; regenerates tokens first
 pnpm typecheck                   # tsc --noEmit
 pnpm lint                        # ESLint with typescript-eslint, react-hooks and jsx-a11y (strict)
@@ -101,7 +101,9 @@ Conventions:
 - Stack: static site, Vite + React + TypeScript, no server code ([ADR 0002](docs/adr/0002-stack-vite-react-typescript.md), [ADR 0001](docs/adr/0001-sem-conta-tudo-no-navegador.md)).
 - Contrast logic and view state live in pure TypeScript outside React, so tests reach them without a browser; React only renders state.
 - A colour, size or spacing outside the token source is a defect. A new token pair the interface uses goes into `contrastRequirements` in the token source, so the token test checks it in both themes.
-- TypeScript is pinned to 6.0 and ESLint to 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do.
+- TypeScript stays on 6.0.x and ESLint on 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do. pnpm is pinned through `packageManager` in `package.json`.
+- Two TypeScript projects: `tsconfig.json` for the browser app (no Node types) and `tsconfig.node.json` for the tooling (token generator, configs, e2e); `pnpm typecheck` checks both.
+- Interface text lives in one pt-BR copy module, never inline in components (docs/ux/voice.md).
 - The CI `checks` and `e2e` jobs arrive in their own pull request (#6, rule 16); until then, run the commands above locally.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.

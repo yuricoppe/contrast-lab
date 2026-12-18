@@ -28,4 +28,4 @@ Espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, escala de 
 
 Todo par de tokens usado para texto passa em 7:1 (4.5:1 para texto grande), nos dois temas; controles e foco em 3:1. [princípio 5]
 
-> Pendente: a lista de pares de tokens, quando os tokens existirem.
+A lista fica na fonte dos tokens, em `contrastRequirements`, e o teste dos tokens confere cada par nos dois temas. Hoje: texto e texto secundário sobre fundo e superfície (7:1); borda e foco sobre fundo e superfície (3:1). [#4](https://github.com/yuricoppe/contrast-lab/issues/4)
