@@ -78,6 +78,7 @@ Contrast Lab is a web tool where designers and developers check each PAR DE CORE
 Commands (run the ones that cover what you changed):
 
 ```sh
+corepack enable pnpm             # once per Node install: Node 24 ships corepack but not pnpm; this gives the pnpm version in packageManager
 pnpm install --frozen-lockfile   # Node 24 (.nvmrc), pnpm from packageManager
 pnpm dev                         # Vite dev server; regenerates tokens first
 pnpm typecheck                   # tsc --noEmit
