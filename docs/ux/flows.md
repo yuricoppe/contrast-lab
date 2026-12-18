@@ -69,4 +69,4 @@ Casos de borda considerados:
 > Pendente: o formato da Correção quando a cor foi informada por nome (por exemplo `red`).
 > Pendente: como desfazer uma Correção aplicada.
 
-> Pendente: quais são os fluxos críticos? O provável primeiro é "verificar um Par de cores": informar duas cores, ver a Razão de contraste e o resultado em cada Critério. Ele depende de [jobs.md](./jobs.md).
+> Pendente: F3 - Ver a paleta inteira [job: J3], num grill próprio quando J3 for a próxima slice.

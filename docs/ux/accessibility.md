@@ -21,7 +21,19 @@ Mínimo testado antes de cada release [decisão do dono, 2026-12-18]:
 
 ## Padrões de interação
 
-> Pendente: o padrão WAI-ARIA de cada widget complexo, como o seletor de cor e o controle deslizante de luminosidade.
+A vista **Par** não tem widget complexo próprio: tudo usa controles nativos, que já trazem papel, nome e teclado. Não há controle deslizante, porque a **Correção** é calculada (F2). [princípio 2]
+
+| Elemento | Padrão |
+| --- | --- |
+| Cor de primeiro plano, cor de fundo | campo de texto nativo com rótulo visível; erro associado ao campo |
+| Amostra que abre o seletor | `input type="color"` nativo, com nome que diz de qual cor é |
+| Inverter, Copiar link, cada Correção | botão |
+| Qual cor muda | grupo de opções (radio) |
+| Alvo | seletor nativo (`select`) |
+| Resultado | tabela com cabeçalhos de linha (Uso) e de coluna (AA, AAA) |
+| Resumo do resultado, confirmações | região viva educada (`aria-live="polite"`) |
+
+> Pendente: os widgets da vista **Paleta** (a matriz), num grill próprio.
 
 ## Tarefas principais por tecnologia assistiva
 
