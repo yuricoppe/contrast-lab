@@ -105,6 +105,6 @@ Conventions:
 - TypeScript stays on 6.0.x and ESLint on 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do. pnpm is pinned through `packageManager` in `package.json`.
 - Two TypeScript projects: `tsconfig.json` for the browser app (no Node types) and `tsconfig.node.json` for the tooling (token generator, configs, e2e); `pnpm typecheck` checks both.
 - Interface text lives in one pt-BR copy module, never inline in components (docs/ux/voice.md).
-- The CI `checks` and `e2e` jobs arrive in their own pull request (#6, rule 16); until then, run the commands above locally.
+- CI runs the commands above on every pull request (jobs `agents-block`, `checks`, `e2e`); when `e2e` fails, its report and traces are in the run's `playwright-report` artifact. Dependabot does not propose the TypeScript and ESLint majors held back above.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.

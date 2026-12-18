@@ -1,6 +1,22 @@
-# Only the ecosystems in use. npm is added when the stack lands (see AGENTS.md).
+# Only the ecosystems in use.
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week before proposing a new release, so a compromised version is
+    # more likely to be pulled before it reaches a pull request.
+    cooldown:
+      default-days: 7
+    ignore:
+      # AGENTS.md: held until typescript-eslint and eslint-plugin-jsx-a11y support them.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

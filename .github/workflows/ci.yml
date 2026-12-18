@@ -1,7 +1,7 @@
-# Adapted from keel's ci-node.yml. There is no application code yet, so only
-# the keel block check runs. The checks and e2e jobs are added in their own
-# pull request when the first slice picks the stack (AGENTS.md, rule 16).
+# Adapted from keel's ci-node.yml, with the commands in AGENTS.md.
 # Actions are pinned to commit SHAs; the comment names the release.
+# pnpm's version comes from packageManager in package.json, Node's from .nvmrc.
+# No job pushes, so checkout does not keep the token in .git/config.
 name: ci
 
 on:
@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: keel block in AGENTS.md is intact
         run: |
           recorded=$(grep -m1 -oE '<!-- keel:agents:start version=[^ ]+ sha256=[0-9a-f]{64} -->' AGENTS.md | sed -E 's/.*sha256=([0-9a-f]{64}).*/\1/')
@@ -30,3 +32,48 @@ jobs:
             echo "::error file=AGENTS.md::The keel block was edited by hand or is missing. Change the rules in keel and re-run setup."
             exit 1
           fi
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Playwright builds the app and serves the production build through its
+      # webServer config, then runs the state, keyboard and axe checks.
+      - run: pnpm e2e
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
