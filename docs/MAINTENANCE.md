@@ -9,6 +9,15 @@ O Contrast Lab mostra se um **Par de cores** passa num critério do WCAG. O maio
 | Dependências | semanal via Dependabot (GitHub Actions: mensal) | um PR por atualização; versão major em PR próprio, com o changelog lido | |
 | Norma WCAG | a cada 6 meses e a cada nova versão publicada pelo W3C | reler os critérios 1.4.3, 1.4.6 e 1.4.11 e o estado do WCAG 3 (APCA); atualizar a tabela abaixo e reavaliar I-12 e a decisão sobre APCA em `OPEN-QUESTIONS.md` | |
 
+## Deploy
+
+Configurado em 2026-12-18 ([#3](https://github.com/yuricoppe/contrast-lab/issues/3)). Projeto `contrast-lab` na Vercel, time "yuricoppe's projects", ligado ao GitHub pelo app da Vercel, com acesso só a este repositório.
+
+- **Preview:** um por pull request, com o link comentado pela Vercel.
+- **Produção só por promoção:** `autoAssignCustomDomains` desligado no projeto. Um push na `main` gera um deploy de produção que não recebe o domínio sozinho; o release promove esse deploy (`vercel promote`), sem refazer o build. Promover um preview refaria o build, por isso não é o caminho.
+- **Build:** `ENABLE_EXPERIMENTAL_COREPACK=1` (o pnpm vem de `packageManager`) e Node pela versão em `engines` (24.x), a mesma do `.nvmrc`.
+- **Acesso:** a proteção da Vercel exige login nos endereços `*.vercel.app`, inclusive o de produção; ver "Em aberto" em [OPEN-QUESTIONS.md](./OPEN-QUESTIONS.md).
+
 ## Dados externos
 
 | Dado | Arquivo | Fonte | Lido em |
