@@ -6,7 +6,7 @@
 
 ## Vocabulário
 
-Os termos vêm do [GLOSSARY.md](../../GLOSSARY.md). A interface é em pt-BR ([suposição 1](../OPEN-QUESTIONS.md)).
+Os termos vêm do [GLOSSARY.md](../../GLOSSARY.md). A interface é só em pt-BR por enquanto, com os textos centralizados para receber outro idioma depois. [decisão do dono, 2026-12-18]
 
 ## Botões
 

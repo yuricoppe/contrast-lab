@@ -13,10 +13,12 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Comandos e CI** (2026-12-18): sem código ainda, então os comandos ficam como ausentes e o CI só verifica o bloco do keel. A stack é escolhida na primeira slice e registrada num ADR.
 - **Configurações do repositório** (2026-12-18): proteção da `main` (pull request e check `agents-block` obrigatórios, sem force-push), alerta privado de vulnerabilidade, varredura de segredos com proteção no push, alertas e atualizações de segurança do Dependabot.
 
+- **Idioma da interface** (2026-12-18): só pt-BR por enquanto, com os textos centralizados para que um segundo idioma não exija reescrever telas. (Antes suposição 1.)
+- **Personas** (2026-12-18): Bia, designer de produto, é a principal; Rafa, dev front-end, é a secundária. As duas são hipóteses. Baixa visão, uso só por teclado e leitor de tela entram como necessidades das duas, não como persona separada. [ux/personas.md](./ux/personas.md)
+- **Modelo do produto** (2026-12-18): gratuito, sem conta, tudo no navegador, estado no link. [ADR 0001](./adr/0001-sem-conta-tudo-no-navegador.md)
+
 ## Assumidas em nome do dono
 
-1. **A interface do Contrast Lab é em pt-BR.** (2026-12-18)
-   Se estiver errada: os termos do [GLOSSARY.md](../GLOSSARY.md) e o [voice.md](./ux/voice.md) mudam de idioma. Se forem vários idiomas, a primeira slice precisa prever internacionalização.
 2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)
    Se estiver errada: mudam a definição de **Razão de contraste** no glossário, a fórmula, os limites exibidos e a forma de mostrar o resultado (o APCA não é uma razão).
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)

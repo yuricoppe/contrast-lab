@@ -8,7 +8,9 @@ WCAG 2.2 nível AA em toda a interface, como exige o `AGENTS.md`. Uma ferramenta
 
 ## Tecnologias assistivas e formas de entrada
 
-> Pendente: quais leitores de tela, navegadores e formas de entrada (teclado, toque, ampliação) são suportados e testados.
+Toda tarefa precisa ser possível só com teclado, com leitor de tela e com ampliação de tela em 200%, porque as personas podem depender disso. [persona: Bia] [persona: Rafa]
+
+> Pendente: quais leitores de tela e navegadores são testados, e se toque (celular) é suportado.
 
 ## Padrões de interação
 
