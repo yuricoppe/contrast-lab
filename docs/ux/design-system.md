@@ -4,11 +4,13 @@
 
 Só no código, por enquanto: não há biblioteca no Figma.
 
-> Pendente: o design system começa do zero ou sobre uma biblioteca de componentes? A decisão vira ADR junto com a stack.
+Começa do zero, sem biblioteca de componentes: a vista Par usa controles nativos ([accessibility.md](./accessibility.md)). [ADR 0002] [suposição 9](../OPEN-QUESTIONS.md)
 
 ## Tokens
 
-> Pendente: quais coleções de tokens existem, qual arquivo gerado as leva ao código e qual comando o regenera.
+A fonte dos tokens fica no repositório; um comando gera o arquivo de propriedades CSS, nunca editado à mão; um teste usa o módulo de contraste para conferir os pares de texto em 7:1 nos dois temas. Coleções: cor (só neutros, claro e escuro), espaçamento, tipografia. [princípio 4] [princípio 5] [suposição 9](../OPEN-QUESTIONS.md)
+
+> Pendente: o caminho do arquivo gerado e o nome do comando, que entram em `AGENTS.md` quando o código existir.
 
 ## Componentes
 
@@ -16,8 +18,14 @@ Só no código, por enquanto: não há biblioteca no Figma.
 
 ## Regras
 
-> Pendente: escala de espaçamento, escala tipográfica, papéis de cor e movimento.
+Decidido até aqui [decisão do dono, 2026-12-18]:
+- **Papéis de cor:** só tons neutros na interface; nenhuma cor de marca nem de status (verde e vermelho). O veredito usa ícone e palavra. [princípio 4]
+- **Temas:** claro e escuro, seguindo a preferência do sistema. A amostra do **Par de cores** mostra exatamente as cores informadas, em qualquer tema.
+
+Espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, escala de razão 1,25; um único movimento (a confirmação aparecendo e sumindo), desligado com movimento reduzido. [suposição 10](../OPEN-QUESTIONS.md)
 
 ## Pares de contraste permitidos para texto
 
-> Pendente: quais pares de tokens podem ser usados para texto. Uma ferramenta de contraste precisa passar no próprio teste.
+Todo par de tokens usado para texto passa em 7:1 (4.5:1 para texto grande), nos dois temas; controles e foco em 3:1. [princípio 5]
+
+> Pendente: a lista de pares de tokens, quando os tokens existirem.

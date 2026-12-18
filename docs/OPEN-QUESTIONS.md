@@ -13,14 +13,69 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Comandos e CI** (2026-12-18): sem código ainda, então os comandos ficam como ausentes e o CI só verifica o bloco do keel. A stack é escolhida na primeira slice e registrada num ADR.
 - **Configurações do repositório** (2026-12-18): proteção da `main` (pull request e check `agents-block` obrigatórios, sem force-push), alerta privado de vulnerabilidade, varredura de segredos com proteção no push, alertas e atualizações de segurança do Dependabot.
 
+- **Idioma da interface** (2026-12-18): só pt-BR por enquanto, com os textos centralizados para que um segundo idioma não exija reescrever telas. (Antes suposição 1.)
+- **Personas** (2026-12-18): Bia, designer de produto, é a principal; Rafa, dev front-end, é a secundária. As duas são hipóteses. Baixa visão, uso só por teclado e leitor de tela entram como necessidades das duas, não como persona separada. [ux/personas.md](./ux/personas.md)
+- **Modelo do produto** (2026-12-18): gratuito, sem conta, tudo no navegador, estado no link. [ADR 0001](./adr/0001-sem-conta-tudo-no-navegador.md)
+
+- **Jobs e ordem** (2026-12-18): J1 verificar um par, J2 corrigir um par que falha, J3 ver a paleta inteira, J4 verificar cores vindas do código; prioridade J1 → J2 → J4 → J3. [ux/jobs.md](./ux/jobs.md)
+- **Plataforma** (2026-12-18): desktop primeiro, funcionando até 320 px e por toque. [ux/principles.md](./ux/principles.md)
+- **Tecnologias assistivas testadas** (2026-12-18): NVDA + Chrome, VoiceOver + Safari (macOS), VoiceOver iOS como melhor esforço; duas últimas versões dos quatro navegadores principais; zoom a 200% e lupa. [ux/accessibility.md](./ux/accessibility.md)
+- **Tom de voz** (2026-12-18): direto e técnico, critério sempre visível, explicação a um clique. [ux/voice.md](./ux/voice.md)
+- **Validação** (2026-12-18): rodadas de UX do dono a cada build e 5 conversas com tarefa quando a primeira slice estiver no ar. [ux/validation.md](./ux/validation.md)
+
+- **Vistas** (2026-12-18): **Par** (J1, J2, J4) e **Paleta** (J3), cada uma com link próprio. [ux/information-architecture.md](./ux/information-architecture.md)
+- **Resultado por Uso** (2026-12-18): sempre os três **Usos** de uma vez, com AA e AAA. [GLOSSARY.md](../GLOSSARY.md)
+- **Transparência** (2026-12-18): alfa no primeiro plano é combinado sobre o fundo; fundo com alfa é recusado com explicação. [ux/flows.md](./ux/flows.md)
+- **Estado inicial** (2026-12-18): sem estado no link, a vista Par abre com um par de exemplo que falha, já com resultado e correção. [ux/information-architecture.md](./ux/information-architecture.md)
+- **Jornada de J1** (2026-12-18): o produto cobre abrir, colar e ler, corrigir e compartilhar; o plugin do Figma vira I-01, anotada. [ux/journeys.md](./ux/journeys.md)
+
+- **Entrada de cor** (2026-12-18): campo de texto como caminho principal, seletor nativo como secundário, botão Inverter. [ux/flows.md](./ux/flows.md)
+- **Valor inválido** (2026-12-18): erro no campo ao sair ou colar; a tabela é substituída por "Sem resultado". [ux/flows.md](./ux/flows.md)
+- **Anúncio do resultado** (2026-12-18): resumo curto em região viva educada, depois de ~0,5 s sem digitar. [ux/accessibility.md](./ux/accessibility.md)
+- **Link com valor inválido** (2026-12-18): abre com o que deu para ler, o campo inválido marcado e um aviso. [ux/flows.md](./ux/flows.md)
+- **Exibição da razão** (2026-12-18): duas casas, vírgula, truncada; veredito pelo valor exato. [ux/flows.md](./ux/flows.md)
+
+- **Compartilhar** (2026-12-18): o endereço se atualiza sozinho a cada par válido; botão Copiar link com confirmação anunciada. [ux/flows.md](./ux/flows.md)
+- **Nível do próprio produto** (2026-12-18): texto do Contrast Lab em AAA, controles e foco em 3:1. [ux/principles.md](./ux/principles.md)
+- **Interface neutra** (2026-12-18): as cores da pessoa são as únicas cores na tela; veredito com ícone e palavra. [ux/principles.md](./ux/principles.md)
+- **Temas** (2026-12-18): claro e escuro pela preferência do sistema; a amostra não muda com o tema. [ux/design-system.md](./ux/design-system.md)
+- **Fora de escopo** (2026-12-18): conta, extrair cores de imagem, simular deficiência de visão de cores. [ROADMAP.md](./ROADMAP.md)
+- **Definição de pronto** (2026-12-18): a razão confere com referências nos casos de teste. [ux/definition-of-done.md](./ux/definition-of-done.md)
+
+- **APCA** (2026-12-18): fora por enquanto; a Razão de contraste segue o WCAG 2.2. O Lc ao lado do resultado fica anotado (I-12) e é reavaliado quando o WCAG 3 definir o algoritmo. (Antes suposição 2.) [research: contrast-checkers-2026](./research/contrast-checkers-2026.md)
+- **Correção** (2026-12-18): a cor mais próxima que atinge o Alvo, mudando só a luminosidade em OKLCH; a pessoa escolhe qual cor muda; até duas opções; antes e depois visíveis. [ux/flows.md](./ux/flows.md)
+- **Alvo** (2026-12-18): padrão no critério AA mais exigente que falha; trocável; Alvo inalcançável é um estado desenhado. [ux/flows.md](./ux/flows.md)
+- **Formatos de cor** (2026-12-18): hex 3/4/6/8, rgb, hsl, oklch e nomes; fora do sRGB é mapeado com aviso; a Correção volta no formato de entrada. [ux/flows.md](./ux/flows.md)
+- **Tokens e variáveis CSS** (2026-12-18): entram na slice de J3, como forma de montar a Paleta. [IDEAS.md](./IDEAS.md), I-14
+- **Escopo deste grill** (2026-12-18): J1, J2 e J4; os detalhes de J3 ficam para um grill próprio.
+
+- **Correção de cor por nome** (2026-12-18): volta como hex de 6 dígitos (8 com alfa). [ux/flows.md](./ux/flows.md)
+- **Desfazer** (2026-12-18): botão Desfazer até a próxima mudança. [ux/flows.md](./ux/flows.md)
+- **Par de exemplo** (2026-12-18): cinza médio sobre branco, falha no texto normal e passa no grande, com rótulo de exemplo. [ux/flows.md](./ux/flows.md)
+- **Botões e confirmações** (2026-12-18): infinitivo mais objeto; confirmações no particípio, sem exclamação, anunciadas. [ux/voice.md](./ux/voice.md)
+- **Princípios** (2026-12-18): os cinco atuais bastam por ora. [ux/principles.md](./ux/principles.md)
+- **Design system e stack** (2026-12-18): biblioteca, tokens, escalas e pares de tokens ficam para a primeira slice, via `/keel:to-spec`.
+
+- **Stack** (2026-12-18): site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe. (Antes suposição 4.) [ADR 0002](./adr/0002-stack-vite-react-typescript.md)
+
 ## Assumidas em nome do dono
 
-1. **A interface do Contrast Lab é em pt-BR.** (2026-12-18)
-   Se estiver errada: os termos do [GLOSSARY.md](../GLOSSARY.md) e o [voice.md](./ux/voice.md) mudam de idioma. Se forem vários idiomas, a primeira slice precisa prever internacionalização.
-2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)
-   Se estiver errada: mudam a definição de **Razão de contraste** no glossário, a fórmula, os limites exibidos e a forma de mostrar o resultado (o APCA não é uma razão).
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
    Se estiver errada: muda o prazo em [SECURITY.md](../SECURITY.md).
+5. **A primeira slice aceita só hex (3, 4, 6 e 8 dígitos, com ou sem `#`); `rgb()`, `hsl()`, `oklch()` e nomes ficam para a slice de J4.** (2026-12-18)
+   Se estiver errada: o leitor de cor da primeira slice cresce, e provavelmente uma biblioteca de cor entra já nela.
+6. **Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo.** (2026-12-18) I-07.
+   Se estiver errada: some uma linha da vista Par e o texto correspondente da spec.
+7. **A explicação dos critérios é um bloco que abre e fecha, abaixo da tabela.** (2026-12-18) [princípio 3](./ux/principles.md)
+   Se estiver errada: muda a matriz de estados e o caminho de teclado da spec.
+8. **O par de exemplo é #808080 sobre #FFFFFF (3,94:1).** (2026-12-18)
+   Se estiver errada: muda o estado Exemplo e os testes que o verificam.
+9. **Tokens: fonte no repositório, um comando gera o CSS, um teste confere os pares de texto em 7:1; sem biblioteca de componentes.** (2026-12-18) [ux/design-system.md](./ux/design-system.md)
+   Se estiver errada: com uma biblioteca de componentes, os tokens e a verificação de contraste passam a seguir a biblioteca.
+10. **Escalas: espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, razão tipográfica 1,25; um só movimento.** (2026-12-18) [ux/design-system.md](./ux/design-system.md)
+    Se estiver errada: mudam os tokens; nenhum fluxo muda.
+11. **Se o navegador negar a cópia, a tela pede para copiar o endereço da barra.** (2026-12-18)
+    Se estiver errada: muda uma linha de microcopy e um caso de borda.
 
 ## Em aberto
 

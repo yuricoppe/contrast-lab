@@ -12,4 +12,5 @@ Uma mudança de interface só está pronta quando cumpre tudo abaixo, com evidê
 - Os estados vazio e de erro são alcançáveis num teste.
 - O PR traz capturas de antes e depois, ou o link do preview.
 
-> Pendente: algum item específico do Contrast Lab? Por exemplo, a Razão de contraste exibida confere com uma referência externa nos casos de teste.
+- A **Razão de contraste** exibida confere com valores de referência publicados pelo W3C ou com outra implementação conhecida, nos casos de teste, incluindo a fronteira (4,499 falha, 4,5 passa). [princípio 5] [decisão do dono, 2026-12-18]
+- Todo texto novo do produto passa em 7:1 nos dois temas. [princípio 5]
