@@ -13,7 +13,10 @@ Os termos vêm do [GLOSSARY.md](../../GLOSSARY.md). A interface é só em pt-BR 
 
 ## Botões
 
-> Pendente: como escrever os rótulos dos botões, com exemplos de antes e depois.
+Verbo no infinitivo mais o objeto. [decisão do dono, 2026-12-18]
+
+- Antes: "OK", "Trocar", "Aplicar"
+- Depois: "Copiar link", "Inverter cores", "Aplicar correção", "Desfazer"
 
 ## Erros
 
@@ -26,8 +29,8 @@ Quando não há resultado, a área do resultado diz qual campo corrigir: "Sem re
 
 ## Estados vazios
 
-> Pendente: o que a tela diz antes de a pessoa informar qualquer cor.
+Não há tela vazia: sem estado no link, a vista **Par** abre com um par de exemplo e o rótulo "Exemplo: troque as cores para verificar as suas", que some na primeira mudança. O rótulo existe para ninguém ler o exemplo como o próprio resultado. [research: contrast-checkers-2026] [decisão do dono, 2026-12-18]
 
 ## Confirmações
 
-> Pendente: como confirmar ações (copiar uma cor, compartilhar um Par de cores).
+Curtas, no particípio, sem ponto de exclamação: "Link copiado", "Correção aplicada", "Correção desfeita". Somem da tela depois de alguns segundos e são anunciadas na região viva. [decisão do dono, 2026-12-18]

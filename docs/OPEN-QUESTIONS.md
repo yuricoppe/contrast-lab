@@ -49,6 +49,13 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Tokens e variáveis CSS** (2026-12-18): entram na slice de J3, como forma de montar a Paleta. [IDEAS.md](./IDEAS.md), I-14
 - **Escopo deste grill** (2026-12-18): J1, J2 e J4; os detalhes de J3 ficam para um grill próprio.
 
+- **Correção de cor por nome** (2026-12-18): volta como hex de 6 dígitos (8 com alfa). [ux/flows.md](./ux/flows.md)
+- **Desfazer** (2026-12-18): botão Desfazer até a próxima mudança. [ux/flows.md](./ux/flows.md)
+- **Par de exemplo** (2026-12-18): cinza médio sobre branco, falha no texto normal e passa no grande, com rótulo de exemplo. [ux/flows.md](./ux/flows.md)
+- **Botões e confirmações** (2026-12-18): infinitivo mais objeto; confirmações no particípio, sem exclamação, anunciadas. [ux/voice.md](./ux/voice.md)
+- **Princípios** (2026-12-18): os cinco atuais bastam por ora. [ux/principles.md](./ux/principles.md)
+- **Design system e stack** (2026-12-18): biblioteca, tokens, escalas e pares de tokens ficam para a primeira slice, via `/keel:to-spec`.
+
 ## Assumidas em nome do dono
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)

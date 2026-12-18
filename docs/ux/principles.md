@@ -32,4 +32,4 @@ Todo texto do produto tem contraste de 7:1 (AAA; 4.5:1 para texto grande), nos d
 **Por quê:** uma ferramenta de contraste que mal passa no próprio teste perde a confiança de quem depende dela.
 **Decidiu:** o nível de texto do produto é AAA, acima do AA que o `AGENTS.md` exige. [decisão do dono, 2026-12-18]
 
-> Pendente: quais outros princípios decidem os trade-offs do Contrast Lab (por exemplo, entre mostrar o número exato da Razão de contraste e mostrar só se passa ou não)?
+Cinco princípios bastam por ora; o trade-off entre mostrar o número exato e só "passa ou falha" está resolvido pelo princípio 3 e pela regra de exibição da razão em [flows.md](./flows.md). Um princípio novo entra quando uma rodada de UX revelar um conflito que estes não resolvem. [decisão do dono, 2026-12-18]

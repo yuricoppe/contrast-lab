@@ -4,7 +4,7 @@
 
 Só no código, por enquanto: não há biblioteca no Figma.
 
-> Pendente: o design system começa do zero ou sobre uma biblioteca de componentes? A decisão vira ADR junto com a stack.
+> Pendente: o design system começa do zero ou sobre uma biblioteca de componentes? Decidido na primeira slice, via `/keel:to-spec`, junto com o ADR da stack. [decisão do dono, 2026-12-18]
 
 ## Tokens
 

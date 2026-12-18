@@ -17,7 +17,7 @@ Entrada: cada cor tem um campo de texto (caminho principal, aceita o valor colad
 
 | De | Evento | Para | O que a tela mostra |
 | --- | --- | --- | --- |
-| (abertura) | link sem estado | Exemplo | um par de exemplo que falha, com o resultado e a correção sugerida |
+| (abertura) | link sem estado | Exemplo | um texto cinza médio sobre branco, que falha no 1.4.3 para texto normal e passa para texto grande, com o resultado e a Correção; acima da amostra, o rótulo "Exemplo: troque as cores para verificar as suas", que some na primeira mudança |
 | (abertura) | link com par válido | Pronto | o par do link e o resultado |
 | (abertura) | link com valor ilegível | Inválido | os campos com o que deu para ler, o inválido marcado com erro, e um aviso de que o link tinha um valor inválido |
 | Exemplo, Pronto | digita, cola ou escolhe no seletor uma cor válida | Pronto | a tabela de resultado atualizada; o link passa a refletir o par; o leitor de tela anuncia o resumo depois de ~0,5 s sem digitar |
@@ -66,7 +66,12 @@ Casos de borda considerados:
 - Primeiro plano com alfa: a Correção muda a luminosidade da cor base e mantém o alfa; o cálculo continua sobre a cor composta.
 - Cor fora do sRGB: a Correção é calculada sobre a cor mapeada, e o aviso de F1 continua visível.
 
-> Pendente: o formato da Correção quando a cor foi informada por nome (por exemplo `red`).
-> Pendente: como desfazer uma Correção aplicada.
+- Cor informada por nome (`red`) ou hex curto (`#f00`): a Correção volta como hex de 6 dígitos; um hex com alfa volta com 8. Um nome não expressa uma cor arbitrária. [decisão do dono, 2026-12-18]
+
+Desfazer: depois de aplicar uma Correção, o botão **Desfazer** restaura a cor anterior e fica disponível até a próxima mudança. O "voltar" do navegador não desfaz, porque o link substitui a entrada do histórico. [persona: Bia] [decisão do dono, 2026-12-18]
+
+| De | Evento | Para | O que a tela mostra |
+| --- | --- | --- | --- |
+| (F1 Pronto, logo após aplicar) | Desfazer | (F1 Pronto) | a cor anterior de volta no campo, o resultado e o link recalculados, "Correção desfeita" anunciada |
 
 > Pendente: F3 - Ver a paleta inteira [job: J3], num grill próprio quando J3 for a próxima slice.
