@@ -17,7 +17,12 @@ Os termos vêm do [GLOSSARY.md](../../GLOSSARY.md). A interface é só em pt-BR 
 
 ## Erros
 
-> Pendente: como escrever os erros (por exemplo, uma cor digitada num formato inválido). Um erro diz o que aconteceu e o que fazer em seguida.
+Um erro diz o que aconteceu e o que fazer em seguida, no próprio campo, com um exemplo do que é aceito. Aparece quando a pessoa sai do campo ou cola, nunca a cada tecla. [decisão do dono, 2026-12-18]
+
+- Antes: "Valor inválido."
+- Depois: "Não é uma cor. Use, por exemplo, #1F2937 ou rgb(31 41 55)."
+
+Quando não há resultado, a área do resultado diz qual campo corrigir: "Sem resultado: corrija a cor de fundo."
 
 ## Estados vazios
 

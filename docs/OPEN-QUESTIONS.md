@@ -29,6 +29,12 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Estado inicial** (2026-12-18): sem estado no link, a vista Par abre com um par de exemplo que falha, já com resultado e correção. [ux/information-architecture.md](./ux/information-architecture.md)
 - **Jornada de J1** (2026-12-18): o produto cobre abrir, colar e ler, corrigir e compartilhar; o plugin do Figma vira I-01, anotada. [ux/journeys.md](./ux/journeys.md)
 
+- **Entrada de cor** (2026-12-18): campo de texto como caminho principal, seletor nativo como secundário, botão Inverter. [ux/flows.md](./ux/flows.md)
+- **Valor inválido** (2026-12-18): erro no campo ao sair ou colar; a tabela é substituída por "Sem resultado". [ux/flows.md](./ux/flows.md)
+- **Anúncio do resultado** (2026-12-18): resumo curto em região viva educada, depois de ~0,5 s sem digitar. [ux/accessibility.md](./ux/accessibility.md)
+- **Link com valor inválido** (2026-12-18): abre com o que deu para ler, o campo inválido marcado e um aviso. [ux/flows.md](./ux/flows.md)
+- **Exibição da razão** (2026-12-18): duas casas, vírgula, truncada; veredito pelo valor exato. [ux/flows.md](./ux/flows.md)
+
 ## Assumidas em nome do dono
 
 2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)

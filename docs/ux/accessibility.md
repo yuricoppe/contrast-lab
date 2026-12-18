@@ -25,4 +25,12 @@ Mínimo testado antes de cada release [decisão do dono, 2026-12-18]:
 
 ## Tarefas principais por tecnologia assistiva
 
-> Pendente: para cada tarefa principal, como a completa quem usa só teclado, quem usa leitor de tela e quem usa ampliação. Por exemplo, como o resultado de cada Critério é anunciado.
+### J1 - Verificar um Par de cores ([F1](./flows.md))
+
+| Quem | Como completa |
+| --- | --- |
+| Só teclado | Tab até o campo de primeiro plano, cola o valor; Tab até o campo de fundo, cola; Tab até a tabela de resultado. O botão **Inverter** e as amostras do seletor nativo estão na ordem de Tab, na ordem visual. |
+| Leitor de tela | Cada campo tem rótulo visível ("Cor do primeiro plano", "Cor de fundo"); erro associado ao campo e campo marcado como inválido. Ao mudar o resultado, uma região viva educada anuncia o resumo depois de ~0,5 s sem digitar. A tabela tem cabeçalhos de linha (Uso) e de coluna (AA, AAA). |
+| Ampliação | A 200% e até 320 px de largura, campos e tabela empilham sem rolagem horizontal; o resultado fica logo abaixo dos campos, perto de onde a pessoa digitou. |
+
+> Pendente: J2, J3 e J4.
