@@ -60,6 +60,22 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
    Se estiver errada: muda o prazo em [SECURITY.md](../SECURITY.md).
+4. **Stack: site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe.** (2026-12-18) [ADR 0002](./adr/0002-stack-vite-react-typescript.md), proposto.
+   Se estiver errada: a primeira slice ainda não tem código; trocar agora custa só reescrever o ADR, a spec ([spec](./specs/verificar-par-de-cores.md)) e os comandos. Depois do primeiro pull request de código, custa reescrever a interface (a lógica fica em TypeScript puro e sobrevive).
+5. **A primeira slice aceita só hex (3, 4, 6 e 8 dígitos, com ou sem `#`); `rgb()`, `hsl()`, `oklch()` e nomes ficam para a slice de J4.** (2026-12-18)
+   Se estiver errada: o leitor de cor da primeira slice cresce, e provavelmente uma biblioteca de cor entra já nela.
+6. **Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo.** (2026-12-18) I-07.
+   Se estiver errada: some uma linha da vista Par e o texto correspondente da spec.
+7. **A explicação dos critérios é um bloco que abre e fecha, abaixo da tabela.** (2026-12-18) [princípio 3](./ux/principles.md)
+   Se estiver errada: muda a matriz de estados e o caminho de teclado da spec.
+8. **O par de exemplo é #808080 sobre #FFFFFF (3,94:1).** (2026-12-18)
+   Se estiver errada: muda o estado Exemplo e os testes que o verificam.
+9. **Tokens: fonte no repositório, um comando gera o CSS, um teste confere os pares de texto em 7:1; sem biblioteca de componentes.** (2026-12-18) [ux/design-system.md](./ux/design-system.md)
+   Se estiver errada: com uma biblioteca de componentes, os tokens e a verificação de contraste passam a seguir a biblioteca.
+10. **Escalas: espaçamento em múltiplos de 4 px; fonte do sistema, corpo de 16 px, razão tipográfica 1,25; um só movimento.** (2026-12-18) [ux/design-system.md](./ux/design-system.md)
+    Se estiver errada: mudam os tokens; nenhum fluxo muda.
+11. **Se o navegador negar a cópia, a tela pede para copiar o endereço da barra.** (2026-12-18)
+    Se estiver errada: muda uma linha de microcopy e um caso de borda.
 
 ## Em aberto
 
