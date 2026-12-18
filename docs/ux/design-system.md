@@ -10,7 +10,7 @@ Começa do zero, sem biblioteca de componentes: a vista Par usa controles nativo
 
 A fonte dos tokens fica no repositório; um comando gera o arquivo de propriedades CSS, nunca editado à mão; um teste usa o módulo de contraste para conferir os pares de texto em 7:1 nos dois temas. Coleções: cor (só neutros, claro e escuro), espaçamento, tipografia. [princípio 4] [princípio 5] [suposição 9](../OPEN-QUESTIONS.md)
 
-> Pendente: o caminho do arquivo gerado e o nome do comando, que entram em `AGENTS.md` quando o código existir.
+O comando é `pnpm tokens`; o arquivo gerado e a fonte estão listados em `AGENTS.md` (`## This repository`). [#4](https://github.com/yuricoppe/contrast-lab/issues/4)
 
 ## Componentes
 

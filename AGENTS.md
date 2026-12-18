@@ -78,24 +78,30 @@ Contrast Lab is a web tool where designers and developers check each PAR DE CORE
 Commands (run the ones that cover what you changed):
 
 ```sh
-# install    missing: no application code yet
-# dev        missing
-# typecheck  missing
-# lint       missing
-# test       missing
-# e2e        missing
-# build      missing
-# tokens     missing: no design tokens yet
+pnpm install --frozen-lockfile   # Node 24 (.nvmrc), pnpm 11
+pnpm dev                         # Vite dev server; regenerates tokens first
+pnpm typecheck                   # tsc --noEmit
+pnpm lint                        # ESLint with typescript-eslint, react-hooks and jsx-a11y (strict)
+pnpm test                        # Vitest, unit tests under src/**/*.test.ts
+pnpm e2e                         # Playwright + axe against the production build (builds and serves it itself); first run: pnpm exec playwright install chromium
+pnpm build                       # static build to dist/; regenerates tokens first
+pnpm tokens                      # regenerates src/styles/tokens.css from src/design/tokens.ts
 ```
 
 Layout:
 
+- `src/`: the app. `src/contrast/` holds the WCAG contrast maths (pure TypeScript, no React); `src/design/` holds the token source, the token generator and the token contrast check; `src/styles/` holds the CSS
+- `e2e/`: Playwright browser tests with axe
 - `docs/`: product, UX and decision docs (pt-BR); index in `docs/README.md`
 - `.github/`: CI, Dependabot, issue forms, pull request template
-- Generated files, never edited by hand: none yet
+- Generated files, never edited by hand: `src/styles/tokens.css` (gitignored; `pnpm tokens` writes it, and `dev` and `build` run it first)
 
 Conventions:
 
-- There is no application code yet. The first slice chooses the stack and records it as an ADR in `docs/adr/`. The `checks` and `e2e` CI jobs and the commands above are added then, in their own pull request (rule 16).
+- Stack: static site, Vite + React + TypeScript, no server code ([ADR 0002](docs/adr/0002-stack-vite-react-typescript.md), [ADR 0001](docs/adr/0001-sem-conta-tudo-no-navegador.md)).
+- Contrast logic and view state live in pure TypeScript outside React, so tests reach them without a browser; React only renders state.
+- A colour, size or spacing outside the token source is a defect. A new token pair the interface uses goes into `contrastRequirements` in the token source, so the token test checks it in both themes.
+- TypeScript is pinned to 6.0 and ESLint to 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do.
+- The CI `checks` and `e2e` jobs arrive in their own pull request (#6, rule 16); until then, run the commands above locally.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.
