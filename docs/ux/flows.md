@@ -27,6 +27,9 @@ Entrada: cada cor tem um campo de texto (caminho principal, aceita o valor colad
 | Pronto | Inverter | Pronto | as cores trocadas e o resultado recalculado |
 | Inválido | Inverter | Inválido | os valores trocados como estão, o erro acompanha o campo |
 | Pronto | o par falha em algum Critério | (F2) | a correção sugerida |
+| Exemplo, Pronto | Copiar link | (mesmo estado) | o link vai para a área de transferência; "Link copiado" aparece junto ao botão e é anunciado ao leitor de tela |
+
+Link: a cada par válido o endereço do navegador se atualiza sozinho, substituindo a entrada do histórico, para que recarregar não perca nada e o "voltar" não percorra cada tecla. O botão **Copiar link** existe para ninguém precisar selecionar a barra de endereço. [ADR 0001] [job: J1] [decisão do dono, 2026-12-18]
 
 Anúncio para leitor de tela: um resumo curto e educado, por exemplo "Razão 3,21 para 1. Passa em 2 de 5 critérios"; a tabela completa continua navegável. [decisão do dono, 2026-12-18]
 
@@ -39,7 +42,6 @@ Casos de borda considerados:
 - Link editado à mão ou cortado: tratado na abertura (linha 3).
 
 > Pendente: quais formatos de cor são aceitos (depende da pesquisa de concorrentes).
-> Pendente: como copiar e compartilhar o link (etapa 7 da jornada de J1).
 > Pendente: F2 - Corrigir um Par de cores que falha [job: J2], que depende da pesquisa de concorrentes.
 
 > Pendente: quais são os fluxos críticos? O provável primeiro é "verificar um Par de cores": informar duas cores, ver a Razão de contraste e o resultado em cada Critério. Ele depende de [jobs.md](./jobs.md).

@@ -35,6 +35,13 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Link com valor inválido** (2026-12-18): abre com o que deu para ler, o campo inválido marcado e um aviso. [ux/flows.md](./ux/flows.md)
 - **Exibição da razão** (2026-12-18): duas casas, vírgula, truncada; veredito pelo valor exato. [ux/flows.md](./ux/flows.md)
 
+- **Compartilhar** (2026-12-18): o endereço se atualiza sozinho a cada par válido; botão Copiar link com confirmação anunciada. [ux/flows.md](./ux/flows.md)
+- **Nível do próprio produto** (2026-12-18): texto do Contrast Lab em AAA, controles e foco em 3:1. [ux/principles.md](./ux/principles.md)
+- **Interface neutra** (2026-12-18): as cores da pessoa são as únicas cores na tela; veredito com ícone e palavra. [ux/principles.md](./ux/principles.md)
+- **Temas** (2026-12-18): claro e escuro pela preferência do sistema; a amostra não muda com o tema. [ux/design-system.md](./ux/design-system.md)
+- **Fora de escopo** (2026-12-18): conta, extrair cores de imagem, simular deficiência de visão de cores. [ROADMAP.md](./ROADMAP.md)
+- **Definição de pronto** (2026-12-18): a razão confere com referências nos casos de teste. [ux/definition-of-done.md](./ux/definition-of-done.md)
+
 ## Assumidas em nome do dono
 
 2. **A Razão de contraste segue a fórmula do WCAG 2.2 (critérios 1.4.3, 1.4.6 e 1.4.11). O APCA, do rascunho do WCAG 3, fica fora por enquanto.** (2026-12-18)

@@ -20,4 +20,16 @@ Todo resultado mostra o número e o nome do **Critério** ("1.4.3 AA — texto n
 **Por quê:** Bia e Rafa conhecem o básico do WCAG, mas não decoram os limites.
 **Decidiu:** um "passa" nunca aparece sozinho, sem dizer em quê. [persona: Bia] [decisão do dono, 2026-12-18]
 
+## 4. As cores da pessoa são as únicas cores na tela
+
+A interface do Contrast Lab usa só tons neutros; o veredito é dito com ícone e palavra ("Passa", "Falha"), nunca só com cor. A exceção é o anel de foco, que precisa ser bem visível.
+**Por quê:** cores de interface ao lado da amostra distorcem a percepção, e cor nunca pode ser o único sinal (WCAG 1.4.1).
+**Decidiu:** nada de verde e vermelho nos resultados; a amostra do par não muda com o tema claro ou escuro. [persona: Bia] [decisão do dono, 2026-12-18]
+
+## 5. O Contrast Lab passa com folga no próprio teste
+
+Todo texto do produto tem contraste de 7:1 (AAA; 4.5:1 para texto grande), nos dois temas. Controles e indicadores de foco têm 3:1.
+**Por quê:** uma ferramenta de contraste que mal passa no próprio teste perde a confiança de quem depende dela.
+**Decidiu:** o nível de texto do produto é AAA, acima do AA que o `AGENTS.md` exige. [decisão do dono, 2026-12-18]
+
 > Pendente: quais outros princípios decidem os trade-offs do Contrast Lab (por exemplo, entre mostrar o número exato da Razão de contraste e mostrar só se passa ou não)?

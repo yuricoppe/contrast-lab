@@ -4,7 +4,7 @@
 
 WCAG 2.2 nível AA em toda a interface, como exige o `AGENTS.md`. Uma ferramenta de contraste que falha em contraste perde a credibilidade.
 
-> Pendente: alguma tela deve ir além do AA (por exemplo, AAA para texto)?
+Além disso, todo texto do próprio Contrast Lab passa no AAA (7:1; 4.5:1 para texto grande) nos temas claro e escuro. [princípio 5] [decisão do dono, 2026-12-18]
 
 ## Tecnologias assistivas e formas de entrada
 

@@ -13,4 +13,8 @@ As slices seguem a prioridade dos jobs: J1 → J2 → J4 → J3 ([jobs.md](./ux/
 
 ## Fora de escopo
 
-> Pendente: o que o Contrast Lab não vai fazer.
+- **Conta e projetos salvos.** O estado vive no link. [ADR 0001](./adr/0001-sem-conta-tudo-no-navegador.md)
+- **Extrair cores de imagens ou capturas de tela.** Não serve a J1–J4. [IDEAS.md](./IDEAS.md), I-02
+- **Simular deficiências de visão de cores.** Não serve a J1–J4. [IDEAS.md](./IDEAS.md), I-03
+
+[decisão do dono, 2026-12-18]
