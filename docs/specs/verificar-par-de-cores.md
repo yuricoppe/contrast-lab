@@ -40,7 +40,7 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 
 ## UX
 
-**Origem do design:** nenhuma. Não há Figma nem handoff ([AGENTS.md](../../AGENTS.md)); o layout da vista Par é decidido num protótipo antes de construir (ver Notas).
+**Origem do design:** [protótipo `prototype/par-layout`, variante A](https://github.com/yuricoppe/contrast-lab/tree/prototype/par-layout), escolhida pelo dono em 2026-12-18. Layout, ordem e o que o protótipo ensinou: [screens.md](../ux/screens.md#par-layout-escolhido). O código do protótipo não entra no produto: é refeito com testes.
 
 **Fluxos:** [F1 - Verificar um Par de cores](../ux/flows.md#f1---verificar-um-par-de-cores-job-j1-job-j4), sem as transições que levam a F2 (a **Correção** chega na slice de J2). Nesta slice, o estado Exemplo mostra o resultado, sem Correção.
 
@@ -48,18 +48,18 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 
 | Elemento | Estados necessários | Fonte |
 | --- | --- | --- |
-| Campo "Cor do primeiro plano" | padrão, foco, preenchido, inválido (com mensagem), texto longo | a desenhar |
-| Campo "Cor de fundo" | padrão, foco, preenchido, inválido (com mensagem), fundo transparente (com explicação), texto longo | a desenhar |
-| Amostra que abre o seletor (uma por cor) | padrão, hover, foco, pressionado | a desenhar |
-| Botão Inverter cores | padrão, hover, foco, pressionado | a desenhar |
-| Botão Copiar link | padrão, hover, foco, pressionado, confirmado ("Link copiado"); desabilitado enquanto não há par válido | a desenhar |
-| Rótulo "Exemplo" | visível (só no estado Exemplo), ausente | a desenhar |
-| Aviso de link com valor inválido | visível, ausente | a desenhar |
-| Amostra do par (texto e elemento sobre o fundo) | par válido; sem par (campo inválido ou fundo transparente); primeiro plano com alfa | a desenhar |
-| Razão de contraste | valor; sem valor | a desenhar |
-| Tabela de resultado | com resultado (passa e falha por célula, "não se aplica"); sem resultado (qual campo corrigir); fundo transparente | a desenhar |
-| Explicação dos critérios (abre e fecha) | fechada, aberta, foco | a desenhar |
-| Vista inteira | tema claro, tema escuro; desktop; até 320 px; zoom de 200% | a desenhar |
+| Campo "Cor do primeiro plano" | padrão, foco, preenchido, inválido (com mensagem), texto longo | protótipo, variante A |
+| Campo "Cor de fundo" | padrão, foco, preenchido, inválido (com mensagem), fundo transparente (com explicação), texto longo | protótipo, variante A |
+| Amostra que abre o seletor (uma por cor) | padrão, hover, foco, pressionado | protótipo, variante A |
+| Botão Inverter cores | padrão, hover, foco, pressionado | protótipo, variante A |
+| Botão Copiar link | padrão, hover, foco, pressionado, confirmado ("Link copiado"); desabilitado enquanto não há par válido | protótipo, variante A |
+| Rótulo "Exemplo" | visível (só no estado Exemplo), ausente | protótipo, variante A |
+| Aviso de link com valor inválido | visível, ausente | protótipo, variante A |
+| Amostra do par (texto e elemento sobre o fundo) | par válido; sem par (campo inválido ou fundo transparente); primeiro plano com alfa | protótipo, variante A |
+| Razão de contraste | valor; sem valor | protótipo, variante A |
+| Tabela de resultado | com resultado (passa e falha por célula, "não se aplica"); sem resultado (qual campo corrigir); fundo transparente | protótipo, variante A |
+| Explicação dos critérios (abre e fecha) | fechada, aberta, foco | protótipo, variante A |
+| Vista inteira | tema claro, tema escuro; desktop; até 320 px; zoom de 200% | protótipo, variante A |
 
 **Casos de borda:**
 
@@ -149,7 +149,7 @@ Bia abre o Contrast Lab, sem cadastro, e vê na vista **Par** um exemplo já ava
 ## Notas
 
 - **Pré-requisitos do dono:** o preview por pull request depende de vincular o projeto na Vercel (em aberto em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md)); sem ele, a definição de pronto ("preview revisado") não fecha.
-- **Design a desenhar:** toda a matriz de estados está "a desenhar". O layout da vista Par precisa ser decidido antes de construir, por um protótipo (`/keel:prototype`) com variantes do layout, ou pelo próprio primeiro pull request de interface, revisado no preview.
+- **Design:** a matriz de estados vem da variante A do protótipo ([#5](https://github.com/yuricoppe/contrast-lab/issues/5)). Cada estado da matriz existe nele, pelo parâmetro `?state=`.
 - Suposições registradas em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md):
   - **5.** Nesta slice, só hex; os outros formatos ficam para a slice de J4.
   - **6.** Com primeiro plano transparente, a tela mostra a cor resultante usada no cálculo (I-07).

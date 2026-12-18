@@ -58,6 +58,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 - **Stack** (2026-12-18): site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe. (Antes suposição 4.) [ADR 0002](./adr/0002-stack-vite-react-typescript.md)
 
+- **Layout da vista Par** (2026-12-18): variante A, Coluna única, do protótipo `prototype/par-layout`. [ux/screens.md](./ux/screens.md#par-layout-escolhido)
+
 ## Assumidas em nome do dono
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
