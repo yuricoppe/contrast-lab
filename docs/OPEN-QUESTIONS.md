@@ -60,6 +60,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 - **Layout da vista Par** (2026-12-18): variante A, Coluna única, do protótipo `prototype/par-layout`. [ux/screens.md](./ux/screens.md#par-layout-escolhido)
 
+- **Deploy na Vercel** (2026-12-18): projeto `contrast-lab` no time "yuricoppe's projects", ligado ao repositório, com preview por pull request. Um push na `main` gera um deploy de produção que espera promoção (`autoAssignCustomDomains` desligado com o sim do dono). [#3](https://github.com/yuricoppe/contrast-lab/issues/3), [MAINTENANCE.md](./MAINTENANCE.md)
+
 ## Assumidas em nome do dono
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
@@ -85,4 +87,4 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 ## Em aberto
 
-- **Vincular o projeto na Vercel.** Só o dono pode instalar o app da Vercel no GitHub e vincular o projeto. Até lá não há preview por pull request.
+- **Acesso público ao site.** A proteção da Vercel exige login em todos os endereços que não são domínio próprio, inclusive o de produção (`contrast-lab-two.vercel.app`). Antes do primeiro release: um domínio próprio ou outra configuração de proteção. Depende do dono (pode custar dinheiro). [#3](https://github.com/yuricoppe/contrast-lab/issues/3)
