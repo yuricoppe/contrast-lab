@@ -1,0 +1,21 @@
+# Manutenção
+
+O Contrast Lab mostra se um **Par de cores** passa num critério do WCAG. O maior risco de manutenção é a norma mudar sem o produto acompanhar: um limite ou uma fórmula desatualizados dão um veredito errado a quem confia na ferramenta. Logo atrás vêm as dependências, que ficam para trás se ninguém atualizar.
+
+## Rotinas
+
+| Rotina | Cadência | Como | Última vez |
+| --- | --- | --- | --- |
+| Dependências | semanal via Dependabot (GitHub Actions: mensal) | um PR por atualização; versão major em PR próprio, com o changelog lido | |
+| Norma WCAG | a cada 6 meses e a cada nova versão publicada pelo W3C | reler os critérios 1.4.3, 1.4.6 e 1.4.11 e o estado do WCAG 3 (APCA); atualizar a tabela abaixo e a suposição 2 em `OPEN-QUESTIONS.md` | |
+
+## Dados externos
+
+| Dado | Arquivo | Fonte | Lido em |
+| --- | --- | --- | --- |
+| Limites de Razão de contraste (4.5:1, 3:1, 7:1) | ainda não há código | [WCAG 2.2, W3C](https://www.w3.org/TR/WCAG22/) | |
+| Fórmula de luminância relativa | ainda não há código | [WCAG 2.2, definição de luminância relativa](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance) | |
+
+## Divergências de upstream
+
+Não é um fork: nada a registrar.

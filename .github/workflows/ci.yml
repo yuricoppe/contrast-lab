@@ -1,0 +1,32 @@
+# Adapted from keel's ci-node.yml. There is no application code yet, so only
+# the keel block check runs. The checks and e2e jobs are added in their own
+# pull request when the first slice picks the stack (AGENTS.md, rule 16).
+# Actions are pinned to commit SHAs; the comment names the release.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Pull requests from forks run with a read-only token and no secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agents-block:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: keel block in AGENTS.md is intact
+        run: |
+          recorded=$(grep -m1 -oE '<!-- keel:agents:start version=[^ ]+ sha256=[0-9a-f]{64} -->' AGENTS.md | sed -E 's/.*sha256=([0-9a-f]{64}).*/\1/')
+          actual=$(awk '/<!-- keel:agents:start/{f=1;next} /<!-- keel:agents:end -->/{f=0} f' AGENTS.md | sha256sum | cut -d' ' -f1)
+          if [ -z "$recorded" ] || [ "$recorded" != "$actual" ]; then
+            echo "::error file=AGENTS.md::The keel block was edited by hand or is missing. Change the rules in keel and re-run setup."
+            exit 1
+          fi
