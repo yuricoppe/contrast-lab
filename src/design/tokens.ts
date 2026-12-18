@@ -9,6 +9,13 @@ export type ColorRole = 'background' | 'surface' | 'text' | 'textMuted' | 'borde
 /** Each value is a 6-digit hex colour, `#RRGGBB`. */
 export type ColorTokens = Record<ColorRole, string>
 
+/** A pair of colour roles the interface uses together, and the ratio it must reach. */
+export type ContrastRequirement = {
+  foreground: ColorRole
+  background: ColorRole
+  minimum: number
+}
+
 export const themes: Record<'light' | 'dark', ColorTokens> = {
   light: {
     background: '#FFFFFF',
@@ -32,7 +39,7 @@ export const themes: Record<'light' | 'dark', ColorTokens> = {
  * Pairs the interface is allowed to use, with the minimum each must reach in
  * every theme: text at 7:1 (principle 5), controls and focus at 3:1.
  */
-export const contrastRequirements = [
+export const contrastRequirements: ReadonlyArray<ContrastRequirement> = [
   { foreground: 'text', background: 'background', minimum: 7 },
   { foreground: 'text', background: 'surface', minimum: 7 },
   { foreground: 'textMuted', background: 'background', minimum: 7 },
@@ -41,17 +48,20 @@ export const contrastRequirements = [
   { foreground: 'border', background: 'surface', minimum: 3 },
   { foreground: 'focus', background: 'background', minimum: 3 },
   { foreground: 'focus', background: 'surface', minimum: 3 },
-] as const satisfies ReadonlyArray<{ foreground: ColorRole; background: ColorRole; minimum: number }>
+]
 
 /** Spacing in multiples of 4 px. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const
 
 /** System font, 16 px body, 1.25 scale. */
-export const type = {
+export const typography = {
   fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   size: { small: 12.8, body: 16, large: 20, xlarge: 25, xxlarge: 31.25 },
   lineHeight: { body: 1.5, heading: 1.2 },
 } as const
+
+/** Widest the content column grows, in px. */
+export const layout = { contentMaxWidth: 1024 } as const
 
 /** Focus indicator: solid outline, offset from the control. */
 export const focusRing = { width: 2, offset: 2 } as const

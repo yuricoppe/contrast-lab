@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { focusRing, space, themes, type, type ColorTokens } from './tokens.ts'
+import { focusRing, layout, space, themes, typography, type ColorTokens } from './tokens.ts'
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 const px = (n: number) => `${n / 16}rem`
@@ -22,12 +22,13 @@ ${colours(themes.light, '  ')}
 ${Object.entries(space)
   .map(([step, value]) => `  --space-${step}: ${px(value)};`)
   .join('\n')}
-  --font-family: ${type.fontFamily};
-${Object.entries(type.size)
+  --font-family: ${typography.fontFamily};
+${Object.entries(typography.size)
   .map(([name, value]) => `  --font-size-${kebab(name)}: ${px(value)};`)
   .join('\n')}
-  --line-height-body: ${type.lineHeight.body};
-  --line-height-heading: ${type.lineHeight.heading};
+  --line-height-body: ${typography.lineHeight.body};
+  --line-height-heading: ${typography.lineHeight.heading};
+  --layout-content-max-width: ${px(layout.contentMaxWidth)};
   --focus-ring-width: ${focusRing.width}px;
   --focus-ring-offset: ${focusRing.offset}px;
 }

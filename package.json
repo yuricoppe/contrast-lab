@@ -11,7 +11,7 @@
     "tokens": "node src/design/build-tokens.ts",
     "predev": "pnpm tokens",
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
     "test": "vitest run",
     "prebuild": "pnpm tokens",
@@ -35,9 +35,10 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "typescript": "^6.0.3",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@11.15.1"
 }

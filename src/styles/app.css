@@ -21,7 +21,7 @@ body {
 }
 
 .par-view {
-  max-width: 64rem;
+  max-width: var(--layout-content-max-width);
   margin-inline: auto;
   padding: var(--space-6) var(--space-4);
 }
