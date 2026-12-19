@@ -42,6 +42,8 @@ export type ParState = {
   pair: ColourPair
   /** True when the typed foreground was transparent, so `pair.foreground` is it composited over the background. */
   foregroundComposited: boolean
+  /** The view was opened from a link with an unreadable value; shown until the marked field is corrected. */
+  linkNotice: boolean
 }
 
 export type ParResult = {
@@ -68,10 +70,18 @@ export function initialParState(): ParState {
     noResultField: null,
     pair: { foreground: { ...pair.foreground }, background: { ...pair.background } },
     foregroundComposited: false,
+    linkNotice: false,
   }
 }
 
 export function parReducer(state: ParState, event: ParEvent): ParState {
+  const next = reduce(state, event)
+  // The link notice stays while the marked field is still wrong.
+  const linkNotice = state.linkNotice && next.status === 'invalido'
+  return next.linkNotice === linkNotice ? next : { ...next, linkNotice }
+}
+
+function reduce(state: ParState, event: ParEvent): ParState {
   switch (event.type) {
     case 'edit': {
       // While typing, an error stays only on a field already showing one: it
@@ -138,7 +148,7 @@ function settle(
     return isFullHex(text[field]) ? null : heldError
   }
   const errors: Record<Field, FieldError | null> = { foreground: keep('foreground'), background: keep('background') }
-  const base = { lastChange: change, text, committed, errors }
+  const base = { lastChange: change, text, committed, errors, linkNotice: previous.linkNotice }
 
   if (errors.foreground || errors.background) {
     const invalid = errors.foreground === 'not-a-colour' || errors.background === 'not-a-colour'

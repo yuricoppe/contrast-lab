@@ -3,13 +3,12 @@
  * (docs/ux/screens.md). It renders the state machine in src/par and sends it
  * events; it holds no logic of its own beyond the announcement delay.
  */
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Rgb } from './contrast/contrast.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
-  initialParState,
   parReducer,
   parResult,
   type ColourPair,
@@ -18,14 +17,18 @@ import {
   type ParResult,
   type ParState,
 } from './par/par.ts'
+import { linkSearch, parStateFromLink } from './par/link.ts'
 
 /** Wait this long after the last change before announcing (spec: ~0.5 s). */
 const ANNOUNCE_DELAY_MS = 500
+/** How long "Link copiado" stays next to the button (spec: a few seconds). */
+const COPY_MESSAGE_MS = 4000
 
 export function ParView() {
-  const [state, dispatch] = useReducer(parReducer, undefined, initialParState)
+  const [state, dispatch] = useReducer(parReducer, window.location.search, parStateFromLink)
   const result = parResult(state)
   const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
+  useLinkInAddressBar(state)
 
   const fieldProps = (field: Field) => ({
     field,
@@ -45,6 +48,8 @@ export function ParView() {
       <p className="par-view__example" data-hidden={state.status !== 'exemplo' || undefined}>
         {copy.exampleLabel}
       </p>
+
+      {state.linkNotice && <p className="par-view__notice">{copy.linkNotice}</p>}
 
       <div className="par-view__fields">
         <ColourField {...fieldProps('foreground')} />
@@ -69,12 +74,14 @@ export function ParView() {
               </p>
             )}
           </div>
+          <CopyLink disabled={false} />
           <ResultTable result={result} />
         </>
       ) : (
         <>
           <div className="par-view__sample par-view__sample--empty" aria-hidden="true" />
           <p className="par-view__no-result">{noResultMessage(state)}</p>
+          <CopyLink disabled />
         </>
       )}
 
@@ -100,7 +107,8 @@ function noResultMessage(state: ParState): string {
 
 /** What the live region says after a change: the result, or why there is none, and what moved. */
 function announcementFor(state: ParState, result: ParResult | null): string | null {
-  if (state.lastChange === null) return null
+  // Opened from a link with an unreadable value: say so on load (nothing else is said on load).
+  if (state.lastChange === null) return state.linkNotice ? `${copy.linkNotice} ${noResultMessage(state)}` : null
   if (!result) {
     // The reason is said too: on paste the focus stays in the field, so the error would never be read.
     const reasons = (['foreground', 'background'] as const).flatMap((f) => {
@@ -180,6 +188,56 @@ function ColourField({ field, text, colour, error, describedByExtra, onEdit, onL
       )}
     </div>
   )
+}
+
+/**
+ * Copies the current address. "Link copiado" (or the failure message) shows
+ * next to the button for a few seconds in its own polite live region; a
+ * repeated copy clears it first, so it is announced again.
+ */
+function CopyLink({ disabled }: { disabled: boolean }) {
+  const [message, setMessage] = useState('')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const onCopy = async () => {
+    clearTimeout(timer.current)
+    setMessage('')
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      copied = true
+    } catch {
+      copied = false
+    }
+    setMessage(copied ? copy.linkCopied : copy.copyFailed)
+    timer.current = setTimeout(() => setMessage(''), COPY_MESSAGE_MS)
+  }
+
+  return (
+    <div className="par-view__share">
+      <button type="button" className="par-view__button" disabled={disabled} onClick={onCopy}>
+        {copy.copyLink}
+      </button>
+      <span className="par-view__share-message" aria-live="polite" data-visible={message !== '' || undefined}>
+        {message}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Keeps the address bar on the current pair, replacing the history entry (so
+ * Back does not step through each keystroke). The untouched example and a
+ * state with no result leave the address as it is.
+ */
+function useLinkInAddressBar(state: ParState) {
+  useEffect(() => {
+    if (state.status === 'exemplo') return
+    const search = linkSearch(state)
+    if (search === null || search === window.location.search) return
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`)
+  }, [state])
 }
 
 function Sample({ pair }: { pair: ColourPair }) {

@@ -91,7 +91,7 @@ pnpm tokens                      # regenerates src/styles/tokens.css from src/de
 
 Layout:
 
-- `src/`: the app. `src/contrast/` holds the WCAG contrast maths, the hex reader and the criteria per Uso (pure TypeScript, no React); `src/par/` holds the Par view's state machine (flow F1); `src/copy.ts` holds every interface text; `src/design/` holds the token source, the token generator and the token contrast check; `src/styles/` holds the CSS
+- `src/`: the app. `src/contrast/` holds the WCAG contrast maths, the hex reader and the criteria per Uso (pure TypeScript, no React); `src/par/` holds the Par view's state machine (flow F1) and its link (`?fg=…&bg=…`); `src/copy.ts` holds every interface text; `src/design/` holds the token source, the token generator and the token contrast check; `src/styles/` holds the CSS
 - `e2e/`: Playwright browser tests with axe
 - `docs/`: product, UX and decision docs (pt-BR); index in `docs/README.md`
 - `.github/`: CI, Dependabot, issue forms, pull request template

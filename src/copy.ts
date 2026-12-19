@@ -11,6 +11,10 @@ const decimal = (n: number) => String(n).replace('.', ',')
 export const copy = {
   appName: 'Contrast Lab',
   exampleLabel: 'Exemplo: troque as cores para verificar as suas',
+  linkNotice: 'O link tinha um valor inválido. Corrija o campo marcado.',
+  copyLink: 'Copiar link',
+  linkCopied: 'Link copiado',
+  copyFailed: 'Não deu para copiar. Copie o endereço da barra do navegador.',
 
   field: {
     foreground: { label: 'Cor do primeiro plano', picker: 'Escolher cor do primeiro plano' },

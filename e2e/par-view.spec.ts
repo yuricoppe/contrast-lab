@@ -82,6 +82,7 @@ for (const width of [1280, 320]) {
     page.getByRole('button', { name: 'Inverter cores' }),
     backgroundField(page),
     page.getByLabel('Escolher cor de fundo', { exact: true }),
+    page.getByRole('button', { name: 'Copiar link' }),
     page.getByText('O que significam estes critérios'),
   ]
   for (const target of order) {
@@ -114,7 +115,7 @@ test('typing a pair updates the result table', async ({ page }) => {
 test('the result is announced only after typing stops, never on load or mid-word', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
-  const live = page.locator('[aria-live="polite"]')
+  const live = page.locator('main > [aria-live="polite"]')
   await page.clock.runFor(1000)
   await expect(live).toHaveText('')
 
@@ -137,7 +138,7 @@ test('inverting says which colours moved, since the ratio stays the same', async
   await page.clock.runFor(500)
 
   await expect(page.getByRole('img', { name: 'Amostra: #FFFFFF sobre #808080' })).toBeVisible()
-  await expect(page.locator('[aria-live="polite"]')).toHaveText(
+  await expect(page.locator('main > [aria-live="polite"]')).toHaveText(
     'Cores invertidas: #FFFFFF sobre #808080. Razão 3,94 para 1. Passa em 2 de 5 critérios.',
   )
 })
@@ -193,7 +194,7 @@ test('a value that is not a colour shows its error only once the field is left, 
   await expect(table).toBeHidden()
   await expect(page.getByText('Sem resultado: corrija a cor do primeiro plano.')).toBeVisible()
   await page.clock.runFor(500)
-  await expect(page.locator('[aria-live="polite"]')).toHaveText(
+  await expect(page.locator('main > [aria-live="polite"]')).toHaveText(
     'Sem resultado: corrija a cor do primeiro plano. Não é uma cor. Use hex, por exemplo #1F2937.',
   )
 
@@ -234,3 +235,81 @@ test('Enter in a field counts as leaving it', async ({ page }) => {
   await expect(foregroundField(page)).toBeFocused()
   await expect(page.getByText('Não é uma cor. Use hex, por exemplo #1F2937.')).toBeVisible()
 })
+
+test.describe('the link', () => {
+  test('opens the pair it carries, and reloading keeps it', async ({ page }) => {
+    await page.goto('/?fg=1F2937&bg=F2E8CF&utm_source=newsletter')
+    await expect(foregroundField(page)).toHaveValue('1F2937')
+    await expect(page.getByRole('img', { name: 'Amostra: #1F2937 sobre #F2E8CF' })).toBeVisible()
+    await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeHidden()
+
+    await page.reload()
+    await expect(page.getByRole('img', { name: 'Amostra: #1F2937 sobre #F2E8CF' })).toBeVisible()
+  })
+
+  test('follows each valid pair in place, so Back does not step through keystrokes', async ({ page }) => {
+    await page.goto('/')
+    const before = await page.evaluate(() => history.length)
+    for (const value of ['#1', '#1F', '#1F2', '#1F29', '#1F293', '#1F2937']) {
+      await foregroundField(page).fill(value)
+    }
+    await expect(page).toHaveURL(/\?fg=1F2937&bg=FFFFFF$/)
+    expect(await page.evaluate(() => history.length)).toBe(before)
+  })
+
+  test('with an unreadable value opens with the field marked and says so', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('/?fg=1F2937&bg=zzz')
+    await expect(page.getByText('O link tinha um valor inválido. Corrija o campo marcado.')).toBeVisible()
+    await expect(backgroundField(page)).toHaveValue('zzz')
+    await expect(backgroundField(page)).toHaveAttribute('aria-invalid', 'true')
+    await page.clock.runFor(500)
+    await expect(page.locator('main > [aria-live="polite"]')).toContainText('O link tinha um valor inválido.')
+    await expectNoAxeViolations(page)
+  })
+})
+
+test.describe('Copiar link', () => {
+  test('copies the address and confirms, again on every copy', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/?fg=1F2937&bg=FFFFFF')
+    const button = page.getByRole('button', { name: 'Copiar link' })
+
+    await button.click()
+    await expect(page.getByText('Link copiado')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
+    await expectNoAxeViolations(page)
+
+    await button.click()
+    await expect(page.getByText('Link copiado')).toBeVisible()
+  })
+
+  test('says what to do when the browser refuses the clipboard', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new Error('denied')) },
+      })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Copiar link' }).click()
+    await expect(page.getByText('Não deu para copiar. Copie o endereço da barra do navegador.')).toBeVisible()
+  })
+
+  test('is disabled while there is no valid pair', async ({ page }) => {
+    await page.goto('/')
+    await foregroundField(page).fill('azul')
+    await foregroundField(page).blur()
+    await expect(page.getByRole('button', { name: 'Copiar link' })).toBeDisabled()
+  })
+
+  test('shows its confirmation without a transition when motion is reduced', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Copiar link' }).click()
+    const message = page.getByText('Link copiado')
+    await expect(message).toBeVisible()
+    expect(await message.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s(, 0s)*$/)
+  })
+})
+
