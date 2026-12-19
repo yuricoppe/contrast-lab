@@ -120,6 +120,12 @@ export const copy = {
       `Correção ${change}: ${hex} no ${FIELD_SPOKEN[field]}. ${summary}`,
     unreachable: (field: Field, minimum: number) =>
       `Mudar a cor ${field === 'foreground' ? `do ${FIELD_SPOKEN[field]}` : `de ${FIELD_SPOKEN[field]}`} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
+    unreachableBoth: (minimum: number) => `Mudar só uma das cores não basta para chegar a ${decimal(minimum)}:1. Escolha outro Alvo.`,
+    /** The offer in Alvo inalcançável: correct the other colour. */
+    offer: (field: Field) => `Corrigir a cor ${field === 'foreground' ? `do ${FIELD_SPOKEN[field]}` : `de ${FIELD_SPOKEN[field]}`}`,
+    /** Said when the Alvo or the colour that changes is chosen: "2 correções para texto normal, AA." */
+    optionsFor: (count: number, alvo: Pick<Alvo, 'use' | 'level'>) =>
+      `${count} ${count === 1 ? 'correção' : 'correções'} para ${USE_NAME[alvo.use].toLowerCase()}, ${alvo.level.toUpperCase()}.`,
     /** Why, when the foreground is transparent: the Correção keeps its opacity. */
     unreachableAlpha: (alpha: number) => `A Correção mantém a transparência de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
   },

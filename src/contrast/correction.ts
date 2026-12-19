@@ -90,14 +90,31 @@ export function colourAtLightness(base: Rgb & { a?: number }, lightness: number)
 
 /**
  * The nearest foreground in each direction that reaches `minimum` over
- * `background`, nearest first; empty when none does. The search walks
- * lightness in small steps from the original, so it assumes nothing about how
- * the ratio changes along the way, and ends after at most 1/LIGHTNESS_STEP
- * steps per direction.
+ * `background`, nearest first; empty when none does. A transparent
+ * foreground keeps its alpha and is judged composited over the background.
  */
 export function correctForeground(foreground: Rgba, background: Rgb, minimum: number): Correction[] {
-  const before = oklch(foreground)
-  const judge = (colour: Rgba) => contrastRatio(colour.a < 1 ? composite(colour, background) : colour, background)
+  return correct(foreground, (colour) => contrastRatio(colour.a < 1 ? composite(colour, background) : colour, background), minimum)
+}
+
+/**
+ * The nearest background in each direction that reaches `minimum` under
+ * `foreground`, nearest first; empty when none does. A transparent foreground
+ * is composited again over every background tried.
+ */
+export function correctBackground(foreground: Rgba, background: Rgb, minimum: number): Correction[] {
+  const judge = (colour: Rgba) => contrastRatio(foreground.a < 1 ? composite(foreground, colour) : foreground, colour)
+  return correct({ ...background, a: 1 }, judge, minimum)
+}
+
+/**
+ * Walks lightness in small steps from the original, in each direction, and
+ * keeps the first colour `judge` rates at `minimum` or more. It assumes nothing
+ * about how the ratio changes along the way, and ends after at most
+ * 1/LIGHTNESS_STEP steps per direction.
+ */
+function correct(original: Rgba, judge: (colour: Rgba) => number, minimum: number): Correction[] {
+  const before = oklch(original)
   const found: Correction[] = []
   for (const [direction, sign] of [
     ['darker', -1],
@@ -106,7 +123,7 @@ export function correctForeground(foreground: Rgba, background: Rgb, minimum: nu
     const steps = Math.ceil((sign < 0 ? before.l : 1 - before.l) / LIGHTNESS_STEP)
     for (let i = 1; i <= steps; i++) {
       const lightness = Math.min(1, Math.max(0, before.l + sign * i * LIGHTNESS_STEP))
-      const colour = colourAtLightness(foreground, lightness)
+      const colour = colourAtLightness(original, lightness)
       const ratio = judge(colour)
       if (ratio >= minimum) {
         found.push({ direction, colour, ratio, lightness: { before: before.l, after: oklch(colour).l }, target: lightness })

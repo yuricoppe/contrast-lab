@@ -403,19 +403,72 @@ body {
   line-height: var(--line-height-heading);
 }
 
+/* The colour that changes and the Alvo, in one row that wraps when narrow. */
 .par-view__correction-settings {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-8);
-  margin: 0;
+  align-items: start;
+  gap: var(--space-4) var(--space-6);
 }
 
-.par-view__correction-settings dt {
+.par-view__correction-changing {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.par-view__correction-changing legend,
+.par-view__correction-alvo label {
+  padding: 0;
+  margin-block-end: var(--space-1);
   font-weight: var(--font-weight-strong);
 }
 
-.par-view__correction-settings dd {
+.par-view__correction-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.par-view__correction-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-size);
+  cursor: pointer;
+}
+
+.par-view__correction-radio input {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
   margin: 0;
+  accent-color: var(--color-text);
+}
+
+.par-view__correction-alvo {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+/* A native select cannot wrap: full width of its column, never wider than the screen. */
+.par-view__select {
+  inline-size: 100%;
+  min-width: 0;
+  min-height: var(--control-size);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__correction-offer {
+  justify-self: start;
+  font-weight: var(--font-weight-regular);
 }
 
 .par-view__correction-message {

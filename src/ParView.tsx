@@ -7,16 +7,18 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Rgb, Rgba } from './contrast/contrast.ts'
 import type { Direction } from './contrast/correction.ts'
 import { formatRatio } from './contrast/criteria.ts'
-import type { Verdict } from './contrast/criteria.ts'
+import type { Use, Verdict } from './contrast/criteria.ts'
 import { toHex, toHexWithAlpha } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
+  ALVO_CHOICES,
   parCorrection,
   parReducer,
   parResult,
   type ColourPair,
   type Field,
   type FieldError,
+  type Level,
   type ParCorrection,
   type ParResult,
   type ParState,
@@ -113,8 +115,15 @@ export function ParView() {
             focus.after('undo')
             dispatch({ type: 'undo' })
           }}
+          onChooseAlvo={(alvo) => dispatch({ type: 'choose-alvo', ...alvo })}
+          onChooseChanging={(field) => dispatch({ type: 'choose-changing', field })}
+          onAcceptOffer={(field) => {
+            focus.after('offer')
+            dispatch({ type: 'choose-changing', field })
+          }}
           undoRef={focus.undoRef}
           applyRef={focus.applyRef}
+          changingRef={focus.changingRef}
         />
       )}
 
@@ -160,6 +169,12 @@ function announcementFor(state: ParState, result: ParResult | null, correction: 
   const summary = parts.join(' ')
   if (state.lastChange === 'invert') {
     return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
+  }
+  // Choosing changes the region away from focus: say its new state, not the pair's summary (spec, Anúncios).
+  if ((state.lastChange === 'choose-alvo' || state.lastChange === 'choose-changing') && correction) {
+    if (correction.status === 'passa-no-alvo') return copy.correction.passes
+    if (correction.status === 'alvo-inalcancavel') return unreachableText(correction)
+    return copy.correction.optionsFor(correction.options.length, correction.alvo)
   }
   if ((state.lastChange === 'apply' || state.lastChange === 'undo') && correction) {
     const { field } = correction
@@ -412,6 +427,12 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
   return announced
 }
 
+/** Alvo inalcançável: for the chosen colour, or for both when no offer exists. */
+function unreachableText(correction: ParCorrection): string {
+  const { minimum } = correction.alvo.criterion
+  return correction.offer ? copy.correction.unreachable(correction.field, minimum) : copy.correction.unreachableBoth(minimum)
+}
+
 /**
  * Focus after applying and undoing (spec, Acessibilidade): the button pressed
  * goes away, so focus moves to Desfazer after applying, and back to the same
@@ -420,21 +441,26 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
 function useCorrectionFocus(state: ParState) {
   const undoRef = useRef<HTMLButtonElement>(null)
   const applyButtons = useRef<Partial<Record<Direction, HTMLButtonElement | null>>>({})
-  const pending = useRef<{ to: 'undo' } | { to: 'apply'; direction: Direction } | null>(null)
+  const changingRef = useRef<HTMLFieldSetElement>(null)
+  const pending = useRef<{ to: 'undo' } | { to: 'changing' } | { to: 'apply'; direction: Direction } | null>(null)
   useEffect(() => {
     const target = pending.current
     pending.current = null
     if (target?.to === 'undo') undoRef.current?.focus()
     if (target?.to === 'apply') applyButtons.current[target.direction]?.focus()
+    // Focus goes to the group, which takes it on its checked option.
+    if (target?.to === 'changing') changingRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
   }, [state])
   return {
     undoRef,
+    changingRef,
     applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => {
       applyButtons.current[direction] = button
     },
-    after: (action: 'apply' | 'undo') => {
+    after: (action: 'apply' | 'undo' | 'offer') => {
       const direction = state.undo?.direction
-      pending.current = action === 'apply' ? { to: 'undo' } : direction ? { to: 'apply', direction } : null
+      if (action === 'offer') pending.current = { to: 'changing' }
+      else pending.current = action === 'apply' ? { to: 'undo' } : direction ? { to: 'apply', direction } : null
     },
   }
 }
@@ -445,7 +471,11 @@ type CorrectionRegionProps = {
   canUndo: boolean
   onApply: (direction: Direction) => void
   onUndo: () => void
+  onChooseAlvo: (alvo: { use: Use; level: Level }) => void
+  onChooseChanging: (field: Field) => void
+  onAcceptOffer: (field: Field) => void
   undoRef: React.RefObject<HTMLButtonElement | null>
+  changingRef: React.RefObject<HTMLFieldSetElement | null>
   applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => void
 }
 
@@ -456,7 +486,9 @@ type CorrectionRegionProps = {
  * applying, the confirmation and Desfazer beside the title. Choosing the Alvo
  * and the colour that changes comes in #29; here the region uses the defaults.
  */
-function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, undoRef, applyRef }: CorrectionRegionProps) {
+function CorrectionRegion(props: CorrectionRegionProps) {
+  const { correction, background, canUndo, onApply, onUndo, onChooseAlvo, onChooseChanging, onAcceptOffer } = props
+  const { undoRef, applyRef, changingRef } = props
   const t = copy.correction
   const { before, alvo } = correction
   return (
@@ -481,23 +513,63 @@ function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, un
           )}
         </div>
       </div>
-      <dl className="par-view__correction-settings">
-        <div>
-          <dt>{t.changingLabel}</dt>
-          <dd>{t.changing[correction.field]}</dd>
+      {/* Variant A: the colour that changes and the Alvo in one row, both native controls with visible labels. */}
+      <div className="par-view__correction-settings">
+        <fieldset ref={changingRef} className="par-view__correction-changing">
+          <legend>{t.changingLabel}</legend>
+          <div className="par-view__correction-radios">
+            {(['foreground', 'background'] as const).map((field) => (
+              <label key={field} className="par-view__correction-radio">
+                <input
+                  type="radio"
+                  name="par-correction-changing"
+                  value={field}
+                  checked={correction.field === field}
+                  onChange={() => onChooseChanging(field)}
+                />
+                {t.changing[field]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="par-view__correction-alvo">
+          <label htmlFor="par-alvo">{t.alvoLabel}</label>
+          <select
+            id="par-alvo"
+            className="par-view__select"
+            value={`${alvo.use}-${alvo.level}`}
+            aria-describedby="par-alvo-criterion"
+            onChange={(e) => {
+              const chosen = ALVO_CHOICES.find((a) => `${a.use}-${a.level}` === e.target.value)
+              if (chosen) onChooseAlvo(chosen)
+            }}
+          >
+            {ALVO_CHOICES.map((a) => (
+              <option key={`${a.use}-${a.level}`} value={`${a.use}-${a.level}`}>
+                {t.alvoName(a)}
+              </option>
+            ))}
+          </select>
+          {/* A native select cannot wrap, so the options are short and the criterion is written here (#26). */}
+          <p id="par-alvo-criterion" className="par-view__hint">
+            {t.alvoCriterion(alvo.criterion)}
+          </p>
         </div>
-        <div>
-          <dt>{t.alvoLabel}</dt>
-          <dd>
-            {t.alvoName(alvo)} <span className="par-view__hint">({t.alvoCriterion(alvo.criterion)})</span>
-          </dd>
+      </div>
+      {correction.status === 'passa-no-alvo' && (
+        <div className="par-view__correction-message">
+          <p>{t.passes}</p>
         </div>
-      </dl>
-      {correction.status === 'passa-no-alvo' && <p className="par-view__correction-message">{t.passes}</p>}
+      )}
       {correction.status === 'alvo-inalcancavel' && (
         <div className="par-view__correction-message">
-          <p>{t.unreachable(correction.field, alvo.criterion.minimum)}</p>
-          {before.colour.a < 1 && <p>{t.unreachableAlpha(before.colour.a)}</p>}
+          <p>{unreachableText(correction)}</p>
+          {correction.field === 'foreground' && before.colour.a < 1 && <p>{t.unreachableAlpha(before.colour.a)}</p>}
+          {correction.offer && (
+            <button type="button" className="par-view__button par-view__correction-offer" onClick={() => onAcceptOffer(correction.offer!)}>
+              {t.offer(correction.offer)}
+            </button>
+          )}
         </div>
       )}
       {correction.options.length > 0 && (

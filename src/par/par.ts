@@ -3,7 +3,7 @@
  * state out. The interface only renders this state and sends events.
  */
 import { composite, type Rgb, type Rgba } from '../contrast/contrast.ts'
-import { correctForeground, type Correction, type Direction } from '../contrast/correction.ts'
+import { correctBackground, correctForeground, type Correction, type Direction } from '../contrast/correction.ts'
 import { evaluatePair, formatRatio, type Criterion, type Use, type UseResult } from '../contrast/criteria.ts'
 import { isFullHex, readHex, toHexWithAlpha } from '../contrast/hex.ts'
 
@@ -22,6 +22,10 @@ export type ParEvent =
   | { type: 'apply'; direction: Direction }
   /** Put back the pair from before the last Correção applied. */
   | { type: 'undo' }
+  /** Choose the Alvo; it then stays until chosen again, whatever the pair. */
+  | { type: 'choose-alvo'; use: Use; level: Level }
+  /** Choose which colour of the pair the Correção changes. */
+  | { type: 'choose-changing'; field: Field }
 
 /** F1's states: Exemplo until the first change, then Pronto, Inválido or Fundo transparente. */
 export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
@@ -29,7 +33,18 @@ export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
 export type FieldError = 'empty' | 'not-a-colour' | 'transparent-background'
 
 /** The last change the person made, so the view can say what happened. */
-export type ParChange = 'edit' | 'invert' | 'apply' | 'undo'
+export type ParChange = 'edit' | 'invert' | 'apply' | 'undo' | 'choose-alvo' | 'choose-changing'
+
+export type Level = 'aa' | 'aaa'
+
+/** The Alvos the person can choose, in the order the select lists them. */
+export const ALVO_CHOICES: ReadonlyArray<{ use: Use; level: Level }> = [
+  { use: 'normal', level: 'aa' },
+  { use: 'normal', level: 'aaa' },
+  { use: 'large', level: 'aa' },
+  { use: 'large', level: 'aaa' },
+  { use: 'graphic', level: 'aa' },
+]
 
 export type ParState = {
   status: ParStatus
@@ -51,6 +66,10 @@ export type ParState = {
   linkNotice: boolean
   /** What Desfazer restores, until the pair changes again; never in the link (OPEN-QUESTIONS 20). */
   undo: ParUndo | null
+  /** The Alvo the person chose; null while the default follows the pair (OPEN-QUESTIONS 18). */
+  alvo: { use: Use; level: Level } | null
+  /** The colour the Correção changes: the foreground unless the person chose the background. */
+  changing: Field
 }
 
 export type ParUndo = {
@@ -86,15 +105,25 @@ export function initialParState(): ParState {
     judgedForeground: { ...pair.foreground, a: 1 },
     linkNotice: false,
     undo: null,
+    alvo: null,
+    changing: 'foreground',
   }
 }
 
 export function parReducer(state: ParState, event: ParEvent): ParState {
   if (event.type === 'apply') return applyCorrection(state, event.direction)
   if (event.type === 'undo') return undoCorrection(state)
+  // Choosing changes neither the pair nor Desfazer, only which Correção is shown.
+  if (event.type === 'choose-alvo') {
+    if (!ALVO_CHOICES.some((a) => a.use === event.use && a.level === event.level)) return state
+    return { ...state, alvo: { use: event.use, level: event.level }, lastChange: 'choose-alvo' }
+  }
+  if (event.type === 'choose-changing') return { ...state, changing: event.field, lastChange: 'choose-changing' }
   const next = reduce(state, event)
   return {
     ...next,
+    alvo: state.alvo,
+    changing: state.changing,
     // The link notice stays while any field still shows an error.
     linkNotice: state.linkNotice && (next.errors.foreground !== null || next.errors.background !== null),
     // Desfazer lasts until the pair changes; leaving a field does not change it.
@@ -102,7 +131,8 @@ export function parReducer(state: ParState, event: ParEvent): ParState {
   }
 }
 
-type Settled = Omit<ParState, 'linkNotice' | 'undo'>
+/** The pair and its fields: what a change of the pair, and Desfazer, set. */
+type Settled = Omit<ParState, 'linkNotice' | 'undo' | 'alvo' | 'changing'>
 
 function applyCorrection(state: ParState, direction: Direction): ParState {
   const correction = parCorrection(state)
@@ -118,7 +148,7 @@ function applyCorrection(state: ParState, direction: Direction): ParState {
     state,
     'apply',
   )
-  return { ...next, linkNotice: state.linkNotice, undo: { direction, previous } }
+  return { ...next, linkNotice: state.linkNotice, undo: { direction, previous }, alvo: state.alvo, changing: state.changing }
 }
 
 function undoCorrection(state: ParState): ParState {
@@ -131,10 +161,12 @@ function undoCorrection(state: ParState): ParState {
     lastChange: 'undo',
     linkNotice: state.linkNotice,
     undo: null,
+    alvo: state.alvo,
+    changing: state.changing,
   }
 }
 
-function reduce(state: ParState, event: Exclude<ParEvent, { type: 'apply' | 'undo' }>): Settled {
+function reduce(state: ParState, event: Exclude<ParEvent, { type: 'apply' | 'undo' | 'choose-alvo' | 'choose-changing' }>): Settled {
   switch (event.type) {
     case 'edit': {
       // While typing, an error stays only on a field already showing one: it
@@ -257,16 +289,18 @@ export function parResult(state: ParState): ParResult | null {
 }
 
 /** GLOSSARY.md: Alvo, the Uso and level a Correção must reach. */
-export type Alvo = { use: Use; level: 'aa' | 'aaa'; criterion: Criterion }
+export type Alvo = { use: Use; level: Level; criterion: Criterion }
 
 /** F2's states, derived from the pair and the Alvo (docs/ux/flows.md). */
 export type CorrectionStatus = 'passa-no-alvo' | 'com-correcao' | 'alvo-inalcancavel'
 
 export type ParCorrection = {
-  /** The colour that changes; the foreground until the person can choose (#29). */
+  /** The colour that changes. */
   field: Field
   alvo: Alvo
   status: CorrectionStatus
+  /** In Alvo inalcançável: the other colour, when changing it reaches the Alvo; null when neither does. */
+  offer: Field | null
   /** The colour as it is now, with its alpha, and its exact ratio. */
   before: { colour: Rgba; ratio: number }
   /** Nearest first; empty unless status is com-correcao. */
@@ -283,14 +317,33 @@ function defaultAlvo(uses: UseResult[]): Alvo {
   return { use, level: 'aa', criterion: { id: aa.id, minimum: aa.minimum } }
 }
 
+/** The criterion of a chosen Alvo, from the same verdicts the result shows; null if that level does not exist for the Uso. */
+function chosenAlvo(uses: UseResult[], choice: { use: Use; level: Level }): Alvo | null {
+  const row = uses.find((u) => u.use === choice.use)
+  const verdict = row ? row[choice.level] : null
+  return verdict ? { ...choice, criterion: { id: verdict.id, minimum: verdict.minimum } } : null
+}
+
+/** The default Alvo for this state's pair: what the Alvo is while the person has not chosen one. */
+export function parDefaultAlvo(state: ParState): Alvo {
+  return defaultAlvo(evaluatePair(state.pair.foreground, state.pair.background).uses)
+}
+
 /** The Correção the view shows; null when there is no result (Inválido, Fundo transparente). */
 export function parCorrection(state: ParState): ParCorrection | null {
   if (state.status === 'invalido' || state.status === 'fundo-transparente') return null
   const { ratio, uses } = evaluatePair(state.pair.foreground, state.pair.background)
-  const alvo = defaultAlvo(uses)
-  const before = { colour: state.judgedForeground, ratio }
-  if (ratio >= alvo.criterion.minimum) return { field: 'foreground', alvo, status: 'passa-no-alvo', before, options: [] }
-  const options = correctForeground(state.judgedForeground, state.pair.background, alvo.criterion.minimum)
-  return { field: 'foreground', alvo, status: options.length > 0 ? 'com-correcao' : 'alvo-inalcancavel', before, options }
+  const alvo = (state.alvo && chosenAlvo(uses, state.alvo)) ?? defaultAlvo(uses)
+  const { minimum } = alvo.criterion
+  const field = state.changing
+  const other: Field = field === 'foreground' ? 'background' : 'foreground'
+  const before = { colour: field === 'foreground' ? state.judgedForeground : { ...state.pair.background, a: 1 }, ratio }
+  const search = (f: Field) =>
+    f === 'foreground'
+      ? correctForeground(state.judgedForeground, state.pair.background, minimum)
+      : correctBackground(state.judgedForeground, state.pair.background, minimum)
+  if (ratio >= minimum) return { field, alvo, status: 'passa-no-alvo', offer: null, before, options: [] }
+  const options = search(field)
+  if (options.length > 0) return { field, alvo, status: 'com-correcao', offer: null, before, options }
+  return { field, alvo, status: 'alvo-inalcancavel', offer: search(other).length > 0 ? other : null, before, options }
 }
-
