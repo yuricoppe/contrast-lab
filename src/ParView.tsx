@@ -11,6 +11,9 @@ import type { Verdict } from './contrast/criteria.ts'
 import { toHex, toHexWithAlpha } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
+  ALVO_CHOICES,
+  alvoKey,
+  type AlvoChoice,
   parCorrection,
   parReducer,
   parResult,
@@ -103,7 +106,7 @@ export function ParView() {
       {correction && (
         <CorrectionRegion
           correction={correction}
-          background={state.pair.background}
+          pair={{ foreground: state.judgedForeground, background: state.pair.background }}
           canUndo={state.undo !== null}
           onApply={(direction) => {
             focus.after('apply')
@@ -113,8 +116,15 @@ export function ParView() {
             focus.after('undo')
             dispatch({ type: 'undo' })
           }}
+          onChooseAlvo={(alvo) => dispatch({ type: 'choose-alvo', ...alvo })}
+          onChooseChanging={(field) => dispatch({ type: 'choose-changing', field })}
+          onAcceptOffer={(field) => {
+            focus.after('offer')
+            dispatch({ type: 'choose-changing', field })
+          }}
           undoRef={focus.undoRef}
           applyRef={focus.applyRef}
+          changingRef={focus.changingRef}
         />
       )}
 
@@ -160,6 +170,12 @@ function announcementFor(state: ParState, result: ParResult | null, correction: 
   const summary = parts.join(' ')
   if (state.lastChange === 'invert') {
     return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
+  }
+  // Choosing changes the region away from focus: say its new state, not the pair's summary (spec, Anúncios).
+  if ((state.lastChange === 'choose-alvo' || state.lastChange === 'choose-changing') && correction) {
+    if (correction.status === 'passa-no-alvo') return copy.correction.passes
+    if (correction.status === 'alvo-inalcancavel') return unreachableText(correction)
+    return copy.correction.optionsFor(correction.options.length, correction.alvo)
   }
   if ((state.lastChange === 'apply' || state.lastChange === 'undo') && correction) {
     const { field } = correction
@@ -406,10 +422,27 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
   const [announced, setAnnounced] = useState('')
   useEffect(() => {
     if (text === null) return
+    // Emptied first, so the same sentence is said again when a new change leads to it
+    // (choosing the other colour and back gives the same words).
+    const clear = setTimeout(() => setAnnounced(''), 0)
     const timer = setTimeout(() => setAnnounced(text), ANNOUNCE_DELAY_MS)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(clear)
+      clearTimeout(timer)
+    }
   }, [state, text])
   return announced
+}
+
+/** The pair a swatch shows: the colour that changes in its place, the other colour as it is. */
+function swatchPair(field: Field, colour: Rgba, pair: { foreground: Rgba; background: Rgb }) {
+  return field === 'foreground' ? { foreground: colour, background: pair.background } : { foreground: pair.foreground, background: colour }
+}
+
+/** Alvo inalcançável: for the chosen colour, or for both when no offer exists. */
+function unreachableText(correction: ParCorrection): string {
+  const { minimum } = correction.alvo.criterion
+  return correction.offer ? copy.correction.unreachable(correction.field, minimum) : copy.correction.unreachableBoth(minimum)
 }
 
 /**
@@ -420,32 +453,42 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
 function useCorrectionFocus(state: ParState) {
   const undoRef = useRef<HTMLButtonElement>(null)
   const applyButtons = useRef<Partial<Record<Direction, HTMLButtonElement | null>>>({})
-  const pending = useRef<{ to: 'undo' } | { to: 'apply'; direction: Direction } | null>(null)
+  const changingRef = useRef<HTMLFieldSetElement>(null)
+  const pending = useRef<{ to: 'undo' } | { to: 'changing' } | { to: 'apply'; direction: Direction } | null>(null)
   useEffect(() => {
     const target = pending.current
     pending.current = null
     if (target?.to === 'undo') undoRef.current?.focus()
     if (target?.to === 'apply') applyButtons.current[target.direction]?.focus()
+    // Focus goes to the group, which takes it on its checked option.
+    if (target?.to === 'changing') changingRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
   }, [state])
   return {
     undoRef,
+    changingRef,
     applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => {
       applyButtons.current[direction] = button
     },
-    after: (action: 'apply' | 'undo') => {
+    after: (action: 'apply' | 'undo' | 'offer') => {
       const direction = state.undo?.direction
-      pending.current = action === 'apply' ? { to: 'undo' } : direction ? { to: 'apply', direction } : null
+      if (action === 'offer') pending.current = { to: 'changing' }
+      else pending.current = action === 'apply' ? { to: 'undo' } : direction ? { to: 'apply', direction } : null
     },
   }
 }
 
 type CorrectionRegionProps = {
   correction: ParCorrection
-  background: Rgb
+  /** The pair as typed: the foreground with its alpha, over the background. */
+  pair: { foreground: Rgba; background: Rgb }
   canUndo: boolean
   onApply: (direction: Direction) => void
   onUndo: () => void
+  onChooseAlvo: (alvo: AlvoChoice) => void
+  onChooseChanging: (field: Field) => void
+  onAcceptOffer: (field: Field) => void
   undoRef: React.RefObject<HTMLButtonElement | null>
+  changingRef: React.RefObject<HTMLFieldSetElement | null>
   applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => void
 }
 
@@ -454,9 +497,11 @@ type CorrectionRegionProps = {
  * below the result table, the colour that changes and the Alvo, then a message
  * or one card per Correção, nearest first, each with its apply button; after
  * applying, the confirmation and Desfazer beside the title. Choosing the Alvo
- * and the colour that changes comes in #29; here the region uses the defaults.
+ * and the colour that changes sit above the cards, as native controls.
  */
-function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, undoRef, applyRef }: CorrectionRegionProps) {
+function CorrectionRegion(props: CorrectionRegionProps) {
+  const { correction, pair, canUndo, onApply, onUndo, onChooseAlvo, onChooseChanging, onAcceptOffer } = props
+  const { undoRef, applyRef, changingRef } = props
   const t = copy.correction
   const { before, alvo } = correction
   return (
@@ -481,23 +526,65 @@ function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, un
           )}
         </div>
       </div>
-      <dl className="par-view__correction-settings">
-        <div>
-          <dt>{t.changingLabel}</dt>
-          <dd>{t.changing[correction.field]}</dd>
+      {/* Variant A: the colour that changes and the Alvo in one row, both native controls with visible labels. */}
+      <div className="par-view__correction-settings">
+        <fieldset ref={changingRef} className="par-view__correction-changing">
+          <legend>{t.changingLabel}</legend>
+          <div className="par-view__correction-radios">
+            {(['foreground', 'background'] as const).map((field) => (
+              <label key={field} className="par-view__correction-radio">
+                <input
+                  type="radio"
+                  name="par-correction-changing"
+                  value={field}
+                  checked={correction.field === field}
+                  onChange={() => onChooseChanging(field)}
+                />
+                {t.changing[field]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="par-view__correction-alvo">
+          <label htmlFor="par-alvo">{t.alvoLabel}</label>
+          <select
+            id="par-alvo"
+            className="par-view__select"
+            value={alvoKey(alvo)}
+            aria-describedby="par-alvo-criterion"
+            onChange={(e) => {
+              const chosen = ALVO_CHOICES.find((a) => alvoKey(a) === e.target.value)
+              if (chosen) onChooseAlvo(chosen)
+            }}
+          >
+            {ALVO_CHOICES.map((a) => (
+              <option key={alvoKey(a)} value={alvoKey(a)}>
+                {t.alvoName(a)}
+              </option>
+            ))}
+          </select>
+          {/* A native select cannot wrap, so the options are short and the criterion is written here (#26). */}
+          <p id="par-alvo-criterion" className="par-view__hint">
+            {t.alvoCriterion(alvo.criterion)}
+          </p>
         </div>
-        <div>
-          <dt>{t.alvoLabel}</dt>
-          <dd>
-            {t.alvoName(alvo)} <span className="par-view__hint">({t.alvoCriterion(alvo.criterion)})</span>
-          </dd>
+      </div>
+      {correction.status === 'passa-no-alvo' && (
+        <div className="par-view__correction-message">
+          <p>{t.passes}</p>
         </div>
-      </dl>
-      {correction.status === 'passa-no-alvo' && <p className="par-view__correction-message">{t.passes}</p>}
+      )}
       {correction.status === 'alvo-inalcancavel' && (
         <div className="par-view__correction-message">
-          <p>{t.unreachable(correction.field, alvo.criterion.minimum)}</p>
-          {before.colour.a < 1 && <p>{t.unreachableAlpha(before.colour.a)}</p>}
+          <p>{unreachableText(correction)}</p>
+          {pair.foreground.a < 1 && (
+            <p>{correction.field === 'foreground' ? t.unreachableAlpha(pair.foreground.a) : t.unreachableAlphaBackground(pair.foreground.a)}</p>
+          )}
+          {correction.offer && (
+            <button type="button" className="par-view__button par-view__correction-offer" onClick={() => onAcceptOffer(correction.offer!)}>
+              {t.offer(correction.offer)}
+            </button>
+          )}
         </div>
       )}
       {correction.options.length > 0 && (
@@ -507,14 +594,14 @@ function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, un
               <h3 className="par-view__correction-direction">{t.direction[option.direction]}</h3>
               <div className="par-view__correction-compare">
                 <div className="par-view__correction-side">
-                  <CorrectionSwatch foreground={before.colour} background={background} />
+                  <CorrectionSwatch {...swatchPair(correction.field, before.colour, pair)} />
                   <span>{t.before(toHexWithAlpha(before.colour), formatRatio(before.ratio))}</span>
                 </div>
                 <span aria-hidden="true" className="par-view__correction-arrow">
                   {t.arrow}
                 </span>
                 <div className="par-view__correction-side">
-                  <CorrectionSwatch foreground={option.colour} background={background} />
+                  <CorrectionSwatch {...swatchPair(correction.field, option.colour, pair)} />
                   <span>{t.after(toHexWithAlpha(option.colour), formatRatio(option.ratio))}</span>
                 </div>
               </div>

@@ -68,6 +68,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ['?fg=1F2937&bg=FFFFFF', 'O par já atinge o Alvo. Nenhuma correção necessária.'],
         ['?fg=1F293733&bg=FFFFFF', 'A Correção mantém a transparência de 20%, e com ela nenhuma cor chega lá.'],
         ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a transparência de 70%'],
+        ['?fg=000000&bg=808080&alvo=normal-aaa', 'Corrigir a cor de fundo'],
+        ['?fg=808080&bg=000000&alvo=normal-aaa&muda=bg', 'Corrigir a cor do primeiro plano'],
+        ['?fg=6B7280B3&bg=FFFFFF&muda=bg', 'O primeiro plano tem transparência de 70% e se mistura a qualquer fundo, então nenhum fundo chega lá.'],
+        ['?fg=777777&bg=777777&alvo=normal-aaa', 'Mudar só uma das cores não basta para chegar a 7:1. Escolha outro Alvo.'],
       ] as const
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 800 })
@@ -117,7 +121,9 @@ for (const width of [1280, 320]) {
     backgroundField(page),
     page.getByLabel('Escolher cor de fundo', { exact: true }),
     page.getByRole('button', { name: 'Copiar link' }),
-    // The Correção region, after the table (#28).
+    // The Correção region, after the table: the colour that changes, the Alvo, then each Correção (#28, #29).
+    page.getByRole('radio', { name: 'Primeiro plano' }),
+    page.getByRole('combobox', { name: 'Alvo' }),
     page.getByRole('button', { name: /^Aplicar #767676/ }),
     page.getByText('O que significam estes critérios'),
   ]
@@ -283,8 +289,8 @@ test.describe('the Correção', () => {
     const tableBottom = (await page.getByRole('table', { name: 'Resultado por uso' }).boundingBox())!.y
     expect((await region.boundingBox())!.y).toBeGreaterThan(tableBottom)
 
-    await expect(region).toContainText('Primeiro plano')
-    await expect(region).toContainText('Texto normal, AA (1.4.3, mínimo 4,5:1)')
+    await expect(region.getByRole('radio', { name: 'Primeiro plano' })).toBeChecked()
+    await expect(region.getByRole('combobox', { name: 'Alvo' })).toHaveAccessibleDescription('1.4.3, mínimo 4,5:1')
     const options = region.getByRole('listitem')
     await expect(options).toHaveCount(1)
     await expect(options.getByRole('heading', { name: 'Mais escura' })).toBeVisible()
@@ -337,9 +343,9 @@ test.describe('applying a Correção', () => {
     await expect(page).toHaveURL(/\?fg=767676&bg=FFFFFF$/)
     // The address is replaced, not pushed: Back does not undo.
     expect(await page.evaluate(() => history.length)).toBe(historyLength)
-    // The region follows the table: Desfazer comes after Copiar link and before the explanation.
+    // The region follows the table: Desfazer comes after Copiar link and before the colour that changes.
     await page.keyboard.press('Tab')
-    await expect(page.getByText('O que significam estes critérios')).toBeFocused()
+    await expect(correctionRegion(page).getByRole('radio', { name: 'Primeiro plano' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
     await expect(page.getByRole('button', { name: 'Copiar link' })).toBeFocused()
@@ -388,6 +394,69 @@ test.describe('applying a Correção', () => {
     await foregroundField(page).fill('#757575')
     await expect(undo).toHaveCount(0)
     await expect(correctionRegion(page).getByText('Correção aplicada')).toBeHidden()
+  })
+})
+
+test.describe('choosing the Alvo and the colour that changes', () => {
+  const live = (page: Page) => page.locator('main > [aria-live="polite"]')
+
+  test('from the keyboard: picks a stricter Alvo, reaches Alvo inalcançável and accepts the offer', async ({ page }) => {
+    // #000000 on #808080 is 5,3:1: it passes AA; for AAA only a lighter background helps.
+    await page.goto('/?fg=000000&bg=808080')
+    const region = correctionRegion(page)
+    await expect(region).toContainText('O par já atinge o Alvo.')
+
+    // The group comes right after Copiar link, and arrows switch it.
+    await page.getByRole('button', { name: 'Copiar link' }).focus()
+    await page.keyboard.press('Tab')
+    const foreground = region.getByRole('radio', { name: 'Primeiro plano' })
+    await expect(foreground).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(region.getByRole('radio', { name: 'Fundo' })).toBeChecked()
+    await page.keyboard.press('ArrowLeft')
+    await expect(foreground).toBeChecked()
+
+    await page.keyboard.press('Tab')
+    const alvo = region.getByRole('combobox', { name: 'Alvo' })
+    await expect(alvo).toBeFocused()
+    await alvo.selectOption({ label: 'Texto normal, AAA' })
+    await expect(alvo).toHaveAccessibleDescription('1.4.6, mínimo 7:1')
+    await expect(region).toContainText('Mudar a cor do primeiro plano não basta: nem a mais clara nem a mais escura chega a 7:1.')
+    await expect(live(page)).toHaveText('Mudar a cor do primeiro plano não basta: nem a mais clara nem a mais escura chega a 7:1.')
+    await expect(page).toHaveURL(/\?fg=000000&bg=808080&alvo=normal-aaa$/)
+
+    await page.keyboard.press('Tab')
+    const offer = region.getByRole('button', { name: 'Corrigir a cor de fundo' })
+    await expect(offer).toBeFocused()
+    await page.keyboard.press('Enter')
+    const background = region.getByRole('radio', { name: 'Fundo' })
+    await expect(background).toBeChecked()
+    await expect(background).toBeFocused()
+    await expect(live(page)).toHaveText('1 correção para texto normal, AAA.')
+    await expect(page).toHaveURL(/&alvo=normal-aaa&muda=bg$/)
+    await expect(region.getByRole('button', { name: /^Aplicar #[0-9A-F]{6}, mais clara, / })).toBeVisible()
+  })
+
+  test('says the new state again when a choice leads back to the same words', async ({ page }) => {
+    await page.goto('/?fg=757575&bg=757575')
+    const region = correctionRegion(page)
+    await region.getByRole('radio', { name: 'Fundo' }).check()
+    await expect(live(page)).toHaveText('2 correções para texto normal, AA.')
+    await region.getByRole('radio', { name: 'Primeiro plano' }).check()
+    // Emptied at once, then the same sentence again.
+    await expect(live(page)).toHaveText('')
+    await expect(live(page)).toHaveText('2 correções para texto normal, AA.')
+  })
+
+  test('a link with the Alvo and the colour that changes opens the same Correção', async ({ page }) => {
+    await page.goto('/?fg=000000&bg=808080&alvo=normal-aaa&muda=bg')
+    const region = correctionRegion(page)
+    await expect(region.getByRole('radio', { name: 'Fundo' })).toBeChecked()
+    await expect(region.getByRole('combobox', { name: 'Alvo' })).toHaveValue('normal-aaa')
+    await expect(region.getByRole('button', { name: /^Aplicar / })).toHaveCount(1)
+    // The swatches show the pair as it would be: the same foreground, over the old and the new background.
+    await expect(region.getByRole('img', { name: '#000000 sobre #808080' })).toBeVisible()
+    await expect(region.getByRole('img', { name: /^#000000 sobre #(?!808080)[0-9A-F]{6}$/ })).toBeVisible()
   })
 })
 

@@ -1,12 +1,16 @@
 /**
  * The Par view's state in the address bar (ADR 0001: no account, the link is
  * the state). Readable parameters: `?fg=1F2937&bg=FFFFFF`, normalised hex
- * without `#`; a transparent foreground keeps its alpha (8 digits).
+ * without `#`; a transparent foreground keeps its alpha (8 digits). The Alvo
+ * (`alvo=normal-aaa`) and the colour that changes (`muda=bg`) follow only when
+ * they differ from the default (OPEN-QUESTIONS 21).
  */
 import { readHex, toHex, toHexWithAlpha } from '../contrast/hex.ts'
-import { initialParState, parReducer, parResult, type Field, type ParState } from './par.ts'
+import { ALVO_CHOICES, alvoKey, initialParState, parDefaultAlvo, parReducer, parResult, type Field, type ParState } from './par.ts'
 
 const PARAM: Record<Field, string> = { foreground: 'fg', background: 'bg' }
+const ALVO_PARAM = 'alvo'
+const CHANGING_PARAM = 'muda'
 
 
 /**
@@ -16,11 +20,16 @@ const PARAM: Record<Field, string> = { foreground: 'fg', background: 'bg' }
  * fields, so the link always reproduces the result on screen.
  */
 export function linkSearch(state: ParState): string | null {
-  if (state.status === 'exemplo' || !parResult(state)) return null
-  const { judgedForeground: fg } = state
-  const foreground = toHexWithAlpha(fg).slice(1)
-  const background = toHex(state.pair.background).slice(1)
-  return `?${new URLSearchParams({ [PARAM.foreground]: foreground, [PARAM.background]: background })}`
+  if (!parResult(state)) return null
+  const params = new URLSearchParams({
+    [PARAM.foreground]: toHexWithAlpha(state.judgedForeground).slice(1),
+    [PARAM.background]: toHex(state.pair.background).slice(1),
+  })
+  if (state.alvo && alvoKey(state.alvo) !== alvoKey(parDefaultAlvo(state))) params.set(ALVO_PARAM, alvoKey(state.alvo))
+  if (state.changing !== 'foreground') params.set(CHANGING_PARAM, PARAM[state.changing])
+  // The untouched example, with nothing chosen, keeps its address bare.
+  if (state.status === 'exemplo' && params.size === 2) return null
+  return `?${params}`
 }
 
 /**
@@ -33,7 +42,14 @@ export function parStateFromLink(search: string): ParState {
   const params = new URLSearchParams(search)
   const foreground = params.get(PARAM.foreground)
   const background = params.get(PARAM.background)
-  if (foreground === null && background === null) return initialParState()
+  const withLinkChoices = (state: ParState): ParState => {
+    // An unreadable Alvo or colour is ignored, with no notice: the pair opens right.
+    const alvo = ALVO_CHOICES.find((a) => alvoKey(a) === params.get(ALVO_PARAM))
+    const withAlvo = alvo ? parReducer(state, { type: 'choose-alvo', ...alvo }) : state
+    const changing = params.get(CHANGING_PARAM) === PARAM.background ? parReducer(withAlvo, { type: 'choose-changing', field: 'background' }) : withAlvo
+    return { ...changing, lastChange: state.lastChange }
+  }
+  if (foreground === null && background === null) return withLinkChoices(initialParState())
 
   // A readable value shows as the fields normally show it (#1F2937); an unreadable one shows as it came.
   const asShown = (value: string | null) => {
@@ -45,5 +61,5 @@ export function parStateFromLink(search: string): ParState {
     { field: 'background' as const, text: asShown(background) },
   ].reduce((state, { field, text }) => parReducer(state, { type: 'edit', field, text, commit: true }), initialParState())
   const unreadable = opened.errors.foreground !== null || opened.errors.background !== null
-  return { ...opened, lastChange: null, linkNotice: unreadable }
+  return withLinkChoices({ ...opened, lastChange: null, linkNotice: unreadable })
 }

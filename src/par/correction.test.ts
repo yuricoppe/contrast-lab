@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { composite, contrastRatio, type Rgb, type Rgba } from '../contrast/contrast.ts'
 import { colourAtLightness, LIGHTNESS_STEP, oklch } from '../contrast/correction.ts'
-import { toHexWithAlpha } from '../contrast/hex.ts'
+import { readHex, toHexWithAlpha } from '../contrast/hex.ts'
 import { initialParState, parCorrection, parReducer, parResult, type ParState } from './par.ts'
 import { linkSearch, parStateFromLink } from './link.ts'
 
@@ -221,5 +221,95 @@ describe('Applying a Correção and undoing it', () => {
     const passing = open('1F2937', 'FFFFFF')
     expect(apply(passing, 'darker')).toBe(passing)
     expect(undo(passing)).toBe(passing)
+  })
+})
+
+describe('Choosing the Alvo and the colour that changes', () => {
+  const choose = (state: ParState, use: 'normal' | 'large' | 'graphic', level: 'aa' | 'aaa') =>
+    parReducer(state, { type: 'choose-alvo', use, level })
+  const changing = (state: ParState, field: 'foreground' | 'background') => parReducer(state, { type: 'choose-changing', field })
+  const edit = (state: ParState, field: 'foreground' | 'background', text: string) => parReducer(state, { type: 'edit', field, text })
+
+  it('corrects the background instead, keeping the foreground', () => {
+    // Grey #808080 on white: no background reaches 4.5:1 by lightening; black does by darkening.
+    const correction = correctionOf(changing(initialParState(), 'background'))
+
+    expect(correction.field).toBe('background')
+    expect(correction.options.map((o) => o.direction)).toEqual(['darker'])
+    for (const option of correction.options) expect(contrastRatio(rgb('808080'), option.colour)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('reaches the chosen Alvo, and keeps it when the pair changes', () => {
+    const chosen = choose(open('777777', 'FFFFFF'), 'normal', 'aaa')
+    expect(correctionOf(chosen).alvo).toMatchObject({ use: 'normal', level: 'aaa', criterion: { id: '1.4.6', minimum: 7 } })
+    for (const option of correctionOf(chosen).options) expect(judged(option.colour, rgb('FFFFFF'))).toBeGreaterThanOrEqual(7)
+
+    expect(correctionOf(edit(chosen, 'foreground', '#1F2937')).alvo).toMatchObject({ use: 'normal', level: 'aaa' })
+  })
+
+  it('offers the other colour when the chosen one cannot reach the Alvo', () => {
+    // #000000 on #808080 is 5.3:1. No foreground reaches 7:1 on that grey (white is 3.9:1); a lighter background does.
+    const fromForeground = correctionOf(choose(open('000000', '808080'), 'normal', 'aaa'))
+    expect(fromForeground).toMatchObject({ status: 'alvo-inalcancavel', field: 'foreground', offer: 'background' })
+
+    const fromBackground = correctionOf(changing(choose(open('808080', '000000'), 'normal', 'aaa'), 'background'))
+    expect(fromBackground).toMatchObject({ status: 'alvo-inalcancavel', field: 'background', offer: 'foreground' })
+  })
+
+  it('makes no offer when neither colour alone can reach the Alvo', () => {
+    // A mid grey reaches 7:1 against neither black (4.7:1) nor white (4.5:1).
+    const correction = correctionOf(choose(open('777777', '777777'), 'normal', 'aaa'))
+    expect(correction).toMatchObject({ status: 'alvo-inalcancavel', offer: null })
+  })
+
+  it('applies a background Correção to the background field', () => {
+    const applied = parReducer(changing(initialParState(), 'background'), { type: 'apply', direction: 'darker' })
+    expect(applied.text.foreground).toBe('#808080')
+    expect(parResult(applied)!.uses.find((u) => u.use === 'normal')!.aa.passes).toBe(true)
+    expect(applied.text.background).toMatch(/^#[0-9A-F]{6}$/)
+  })
+
+  it('keeps Desfazer when the Alvo or the colour that changes is chosen', () => {
+    const applied = parReducer(initialParState(), { type: 'apply', direction: 'darker' })
+    expect(changing(choose(applied, 'large', 'aa'), 'background').undo).not.toBeNull()
+  })
+
+  it('ignores an Alvo that does not exist', () => {
+    const state = open('777777', 'FFFFFF')
+    expect(choose(state, 'graphic', 'aaa')).toBe(state)
+  })
+
+  describe('in the link', () => {
+    it('carries the Alvo and the colour that changes only when they differ from the default', () => {
+      const state = open('777777', 'FFFFFF')
+      expect(linkSearch(state)).toBe('?fg=777777&bg=FFFFFF')
+      expect(linkSearch(choose(state, 'normal', 'aa'))).toBe('?fg=777777&bg=FFFFFF')
+
+      const chosen = changing(choose(state, 'normal', 'aaa'), 'background')
+      const reopened = parStateFromLink(linkSearch(chosen)!)
+      expect(parCorrection(reopened)).toEqual(parCorrection(chosen))
+    })
+
+    it('falls back to the default for an unreadable Alvo or colour, with no notice', () => {
+      const opened = parStateFromLink('?fg=777777&bg=FFFFFF&alvo=enorme&muda=meio')
+      expect(opened.linkNotice).toBe(false)
+      expect(correctionOf(opened)).toMatchObject({ field: 'foreground', alvo: { use: 'normal', level: 'aa' } })
+    })
+  })
+
+  // Under a transparent foreground, each background tried is judged with the foreground composited over it.
+  it.each(pairs(SWEEP / 3, 1234))('for %s on %s, every background Correção reaches the Alvo and is the nearest', (fgHex, bgHex) => {
+    const correction = correctionOf(changing(open(fgHex, bgHex), 'background'))
+    const fg = readHex(fgHex)!
+    const original = correction.before.colour
+    const minimum = correction.alvo.criterion.minimum
+    const judgedOn = (bg: Rgb) => judged(fg, bg)
+
+    for (const option of correction.options) {
+      expect(judgedOn(option.colour)).toBeGreaterThanOrEqual(minimum)
+      expect(option.colour.a).toBe(1)
+      const sign = option.direction === 'darker' ? -1 : 1
+      expect(judgedOn(colourAtLightness(original, option.target - sign * LIGHTNESS_STEP))).toBeLessThan(minimum)
+    }
   })
 })

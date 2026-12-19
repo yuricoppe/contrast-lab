@@ -75,7 +75,16 @@ describe('Par link', () => {
   })
 
   // AGENTS.md rule 25: a link is untrusted input.
-  it.each(['?fg=%E0%A4%A&bg=%', '?fg=' + 'f'.repeat(100_000), '?fg=1F2937&fg=000000&bg=FFF', '?=&&&==', '??fg=000'])(
+  it.each([
+    '?fg=%E0%A4%A&bg=%',
+    '?fg=' + 'f'.repeat(100_000),
+    '?fg=1F2937&fg=000000&bg=FFF',
+    '?=&&&==',
+    '??fg=000',
+    '?fg=777&bg=777&alvo=graphic-aaa&muda=bg&alvo=normal-aaa',
+    '?alvo=' + 'x'.repeat(100_000) + '&muda=__proto__',
+    '?fg=00000001&bg=FFF&alvo=normal-aaa&muda=bg',
+  ])(
     'never throws on a hostile link (%#)',
     (search) => {
       const state = parStateFromLink(search)
