@@ -3,10 +3,13 @@
  * one place so a second language does not mean rewriting screens). The words
  * come from the spec's microcopy table (docs/specs/verificar-par-de-cores.md).
  */
+import type { Direction } from './contrast/correction.ts'
 import type { Criterion, Use } from './contrast/criteria.ts'
-import type { Field, FieldError } from './par/par.ts'
+import type { Alvo, Field, FieldError } from './par/par.ts'
 
 const decimal = (n: number) => String(n).replace('.', ',')
+
+const USE_NAME = { normal: 'Texto normal', large: 'Texto grande', graphic: 'Elemento gráfico' } satisfies Record<Use, string>
 
 export const copy = {
   appName: 'Contrast Lab',
@@ -51,9 +54,9 @@ export const copy = {
 
   table: { caption: 'Resultado por uso', use: 'Uso', aa: 'AA', aaa: 'AAA' },
   use: {
-    normal: { name: 'Texto normal', detail: null },
-    large: { name: 'Texto grande', detail: '(a partir de 24 px, ou 18,66 px em negrito)' },
-    graphic: { name: 'Elemento gráfico', detail: '(ícones, bordas, indicador de foco)' },
+    normal: { name: USE_NAME.normal, detail: null },
+    large: { name: USE_NAME.large, detail: '(a partir de 24 px, ou 18,66 px em negrito)' },
+    graphic: { name: USE_NAME.graphic, detail: '(ícones, bordas, indicador de foco)' },
   } satisfies Record<Use, { name: string; detail: string | null }>,
   /** "AA: " before each verdict on narrow screens, where the column headers are hidden. */
   levelPrefix: (level: string) => `${level}: `,
@@ -77,6 +80,36 @@ export const copy = {
   invertedNoResult: (message: string) => `Cores invertidas. ${message}`,
   /** Said with the summary when the foreground was transparent. */
   compositedSpoken: (hex: string) => `Calculado com ${hex}.`,
+
+  /** The Correção region (docs/specs/corrigir-par-de-cores.md, variant A of prototype/correcao). */
+  correction: {
+    title: 'Correção',
+    changingLabel: 'Cor que muda',
+    changing: { foreground: 'Primeiro plano', background: 'Fundo' } satisfies Record<Field, string>,
+    alvoLabel: 'Alvo',
+    alvoName: ({ use, level }: Pick<Alvo, 'use' | 'level'>) => `${USE_NAME[use]}, ${level.toUpperCase()}`,
+    alvoCriterion: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
+    direction: { darker: 'Mais escura', lighter: 'Mais clara' } satisfies Record<Direction, string>,
+    before: (hex: string, ratioText: string) => `Antes: ${hex}, ${ratioText}:1`,
+    after: (hex: string, ratioText: string) => `Depois: ${hex}, ${ratioText}:1`,
+    /** OKLCH lightness in percent, one decimal (OPEN-QUESTIONS 19). */
+    lightnessChange: (before: number, after: number) => {
+      const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',')
+      const delta = Math.round(after * 1000) / 10 - Math.round(before * 1000) / 10
+      // pt-BR: singular below 2 ("0,3 ponto", "1,5 ponto"), plural from 2 on.
+      return `Luminosidade ${oneDecimal(before * 100)}% → ${oneDecimal(after * 100)}% (${delta < 0 ? '−' : '+'}${oneDecimal(Math.abs(delta))} ${Math.abs(delta) < 2 ? 'ponto' : 'pontos'})`
+    },
+    keepsAlpha: (alpha: number) => `Mantém a transparência de ${Math.round(alpha * 100)}%`,
+    /** The swatch's name; the text beside it says whether it is before or after. */
+    swatchName: (foreground: string, background: string) => `${foreground} sobre ${background}`,
+    arrow: '→',
+    swatchText: 'Aa',
+    passes: 'O par já atinge o Alvo. Nenhuma correção necessária.',
+    unreachable: (field: Field, minimum: number) =>
+      `Mudar ${field === 'foreground' ? 'a cor do primeiro plano' : 'a cor de fundo'} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
+    /** Why, when the foreground is transparent: the Correção keeps its opacity. */
+    unreachableAlpha: (alpha: number) => `A Correção mantém a transparência de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
+  },
 
   explanationTitle: 'O que significam estes critérios',
   explanation: [

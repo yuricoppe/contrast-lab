@@ -1,7 +1,9 @@
 /* Every colour, size, spacing, weight and border comes from tokens.css
    (generated). Exceptions: the person's own colours, inline in the pair
-   sample; the 40rem breakpoint, because custom properties cannot be used in
-   media queries; and the 1px of the standard visually-hidden pattern. */
+   sample; the widths at which the layout reflows (the 40rem breakpoint and the
+   27rem container query, because custom properties cannot be used in media or
+   container queries, and the minimum widths of fields and Correção cards); and
+   the 1px of the standard visually-hidden pattern. */
 
 *,
 *::before,
@@ -340,6 +342,122 @@ body {
 
 .par-view__explanation p {
   margin: var(--space-2) 0 0;
+}
+
+/* The Correção region (variant A of prototype/correcao): below the table,
+   one card per option; two cards side by side, stacked when narrow. */
+.par-view__correction {
+  display: grid;
+  gap: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-thin) solid var(--color-border);
+}
+
+.par-view__correction-title {
+  margin: 0;
+  font-size: var(--font-size-xlarge);
+  line-height: var(--line-height-heading);
+}
+
+.par-view__correction-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  margin: 0;
+}
+
+.par-view__correction-settings dt {
+  font-weight: var(--font-weight-strong);
+}
+
+.par-view__correction-settings dd {
+  margin: 0;
+}
+
+.par-view__correction-message {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  font-weight: var(--font-weight-strong);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__correction-message p {
+  margin: 0;
+}
+
+.par-view__correction-message p + p {
+  font-weight: var(--font-weight-regular);
+}
+
+.par-view__correction-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.par-view__correction-card {
+  container: correction-card / inline-size;
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__correction-direction {
+  margin: 0;
+  font-size: var(--font-size-body);
+}
+
+/* Before and after sit side by side, with the arrow between them, only when
+   the card is wide enough for both; otherwise they stack and the arrow goes. */
+.par-view__correction-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.par-view__correction-side {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.par-view__correction-arrow {
+  font-size: var(--font-size-xlarge);
+}
+
+@container correction-card (max-width: 27rem) {
+  .par-view__correction-compare {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .par-view__correction-arrow {
+    display: none;
+  }
+}
+
+.par-view__correction-change {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.par-view__correction-swatch {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  font-weight: var(--font-weight-bold);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 /* Narrow screens: fields stack; the table becomes one block per Uso and each

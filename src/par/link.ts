@@ -3,14 +3,11 @@
  * the state). Readable parameters: `?fg=1F2937&bg=FFFFFF`, normalised hex
  * without `#`; a transparent foreground keeps its alpha (8 digits).
  */
-import type { Rgb } from '../contrast/contrast.ts'
-import { readHex, toHex } from '../contrast/hex.ts'
+import { readHex, toHex, toHexWithAlpha } from '../contrast/hex.ts'
 import { initialParState, parReducer, parResult, type Field, type ParState } from './par.ts'
 
 const PARAM: Record<Field, string> = { foreground: 'fg', background: 'bg' }
 
-const hex6 = (c: Rgb) => toHex(c).slice(1)
-const alpha2 = (a: number) => Math.round(a * 255).toString(16).padStart(2, '0').toUpperCase()
 
 /**
  * The search part for the pair the result is about, or null when there is
@@ -21,8 +18,8 @@ const alpha2 = (a: number) => Math.round(a * 255).toString(16).padStart(2, '0').
 export function linkSearch(state: ParState): string | null {
   if (state.status === 'exemplo' || !parResult(state)) return null
   const { judgedForeground: fg } = state
-  const foreground = hex6(fg) + (fg.a < 1 ? alpha2(fg.a) : '')
-  const background = hex6(state.pair.background)
+  const foreground = toHexWithAlpha(fg).slice(1)
+  const background = toHex(state.pair.background).slice(1)
   return `?${new URLSearchParams({ [PARAM.foreground]: foreground, [PARAM.background]: background })}`
 }
 
