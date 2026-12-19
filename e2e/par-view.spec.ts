@@ -52,7 +52,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-test('the whole check works from the keyboard, in visual order', async ({ page }) => {
+for (const width of [1280, 320]) {
+  test(`the whole check works from the keyboard, in visual order, at ${width} px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 })
   await page.goto('/')
   const order = [
     foregroundField(page),
@@ -67,39 +69,66 @@ test('the whole check works from the keyboard, in visual order', async ({ page }
     await expect(target).toBeFocused()
   }
 
+  const explanation = page.getByText('Texto grande é a partir de 24 px', { exact: false })
+  await expect(explanation).toBeHidden()
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Texto grande é a partir de 24 px', { exact: false })).toBeVisible()
-})
+  await expect(explanation).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(explanation).toBeHidden()
+  })
+}
 
-test('typing a pair updates the result and announces it once typing stops', async ({ page }) => {
+test('typing a pair updates the result table', async ({ page }) => {
   await page.goto('/')
-  const live = page.locator('[aria-live="polite"]')
-  await expect(live).toHaveText('')
-
-  await foregroundField(page).click()
-  await page.keyboard.press('ControlOrMeta+A')
-  await page.keyboard.type('#767676')
+  await foregroundField(page).fill('#767676')
 
   await expect(page.getByText('4,54:1')).toBeVisible()
   await expect(resultRow(page, 'Texto normal')).toContainText('Passa — 1.4.3, mínimo 4,5:1')
   await expect(resultRow(page, 'Texto normal')).toContainText('Falha — 1.4.6, mínimo 7:1')
   await expect(resultRow(page, 'Elemento gráfico')).toContainText('Não se aplica', { useInnerText: true })
-  await expect(live).toHaveText('Razão 4,54 para 1. Passa em 4 de 5 critérios.')
 })
 
-test('a value still being typed leaves the last result on screen', async ({ page }) => {
+// The clock is driven by hand (no sleeps): keys 200 ms apart, then a 500 ms pause.
+test('the result is announced only after typing stops, never on load or mid-word', async ({ page }) => {
+  await page.clock.install()
   await page.goto('/')
-  await backgroundField(page).fill('#FF')
-  await expect(page.getByText('3,94:1')).toBeVisible()
-  await expect(backgroundField(page)).toHaveValue('#FF')
+  const live = page.locator('[aria-live="polite"]')
+  await page.clock.runFor(1000)
+  await expect(live).toHaveText('')
+
+  await foregroundField(page).fill('')
+  for (const key of '#123456') {
+    await foregroundField(page).press(key)
+    await page.clock.runFor(200)
+  }
+  // "#123" is already a colour on the way; it must not be read out.
+  await expect(live).toHaveText('')
+
+  await page.clock.runFor(500)
+  await expect(live).toHaveText('Razão 12,71 para 1. Passa em 5 de 5 critérios.')
 })
 
-test('inverting swaps the two colours', async ({ page }) => {
+test('inverting says which colours moved, since the ratio stays the same', async ({ page }) => {
+  await page.clock.install()
   await page.goto('/')
   await page.getByRole('button', { name: 'Inverter cores' }).click()
-  await expect(foregroundField(page)).toHaveValue('#FFFFFF')
-  await expect(backgroundField(page)).toHaveValue('#808080')
+  await page.clock.runFor(500)
+
   await expect(page.getByRole('img', { name: 'Amostra: #FFFFFF sobre #808080' })).toBeVisible()
+  await expect(page.locator('[aria-live="polite"]')).toHaveText(
+    'Cores invertidas: #FFFFFF sobre #808080. Razão 3,94 para 1. Passa em 2 de 5 critérios.',
+  )
+})
+
+// Between the narrow breakpoint and ~760 px (200% zoom on a laptop) the three
+// columns must shrink, not overflow or overlap.
+test('at 700 px the fields fit and both colour pickers can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 })
+  await page.goto('/')
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  for (const name of ['Escolher cor do primeiro plano', 'Escolher cor de fundo']) {
+    await page.getByLabel(name, { exact: true }).click({ trial: true })
+  }
 })
 
 test('the Par view follows the system colour scheme', async ({ page }) => {

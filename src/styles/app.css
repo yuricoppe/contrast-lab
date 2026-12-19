@@ -1,5 +1,7 @@
-/* Every colour, size and spacing comes from tokens.css (generated). The only
-   colours not from tokens are the person's own, inline in the pair sample. */
+/* Every colour, size, spacing, weight and border comes from tokens.css
+   (generated). Exceptions: the person's own colours, inline in the pair
+   sample; the 40rem breakpoint, because custom properties cannot be used in
+   media queries; and the 1px of the standard visually-hidden pattern. */
 
 *,
 *::before,
@@ -48,27 +50,35 @@ body {
 
 .par-view__example {
   margin: 0;
+  /* Keeps its space after the first change, so nothing below it jumps. */
+  &[data-hidden] {
+    visibility: hidden;
+  }
+
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--space-1);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
 }
 
 .par-view__fields {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* minmax(0, …) lets the fields shrink below their content, or the row
+     overflows between the narrow breakpoint and ~760 px (200% zoom). */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
 
 .par-view__field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }
 
 .par-view__field label {
-  font-weight: 600;
+  font-weight: var(--font-weight-strong);
 }
 
 .par-view__field-row {
@@ -79,23 +89,24 @@ body {
 .par-view__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--space-12);
+  inline-size: 0;
+  min-height: var(--control-size);
   padding: var(--space-2) var(--space-3);
   font: inherit;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-family-mono);
   color: var(--color-text);
   background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-1);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .par-view__swatch {
-  inline-size: var(--space-12);
-  block-size: var(--space-12);
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
   padding: 0;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-1);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -106,24 +117,30 @@ body {
 }
 
 .par-view__button {
-  align-self: center;
-  min-height: var(--space-12);
+  min-height: var(--control-size);
   padding: var(--space-2) var(--space-4);
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-1);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
-.par-view__button:hover {
-  border-width: 2px;
-  padding: calc(var(--space-2) - 1px) calc(var(--space-4) - 1px);
+/* Lines up with the inputs: below the field labels, like layout A. */
+.par-view__invert {
+  margin-block-start: calc(var(--font-size-body) * var(--line-height-body) + var(--space-1));
 }
 
-.par-view__button:active {
-  background: var(--color-background);
+.par-view__button:hover,
+.par-view__swatch:hover {
+  border-color: var(--color-text);
+}
+
+/* Pressed reads at 3:1 or more: a thick inset ring in the text colour. */
+.par-view__button:active,
+.par-view__swatch:active {
+  box-shadow: inset 0 0 0 var(--border-thick) var(--color-text);
 }
 
 .par-view__sample {
@@ -132,8 +149,8 @@ body {
   align-items: center;
   gap: var(--space-4) var(--space-6);
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-1);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .par-view__sample-large {
@@ -143,10 +160,10 @@ body {
 .par-view__sample-graphic {
   display: inline-grid;
   place-items: center;
-  inline-size: var(--space-12);
-  block-size: var(--space-12);
-  border: 2px solid;
-  border-radius: var(--space-1);
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  border: var(--border-thick) solid;
+  border-radius: var(--radius);
 }
 
 .par-view__ratio {
@@ -161,7 +178,7 @@ body {
 
 .par-view__ratio-value {
   font-size: var(--font-size-xxlarge);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -173,7 +190,7 @@ body {
 .par-view__table caption {
   padding-block-end: var(--space-2);
   text-align: start;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .par-view__table th,
@@ -181,17 +198,17 @@ body {
   padding: var(--space-3);
   text-align: start;
   vertical-align: top;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: var(--border-thin) solid var(--color-border);
 }
 
 .par-view__table thead th {
-  font-weight: 600;
+  font-weight: var(--font-weight-strong);
   color: var(--color-text-muted);
 }
 
 .par-view__use-detail {
   font-size: var(--font-size-small);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
@@ -202,12 +219,12 @@ body {
 
 .par-view__verdict--fail strong {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--border-thick);
 }
 
 .par-view__explanation summary {
   min-height: var(--space-6);
-  font-weight: 600;
+  font-weight: var(--font-weight-strong);
   cursor: pointer;
 }
 
@@ -222,8 +239,9 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .par-view__button {
-    justify-self: start;
+  .par-view__invert {
+    justify-self: stretch;
+    margin-block-start: 0;
   }
 
   .par-view__table thead {
@@ -234,7 +252,7 @@ body {
     display: grid;
     gap: var(--space-1);
     padding-block: var(--space-3);
-    border-block-end: 1px solid var(--color-border);
+    border-block-end: var(--border-thin) solid var(--color-border);
   }
 
   .par-view__table th,

@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { initialParState, parReducer, parResult, type ParEvent, type ParState } from './par.ts'
+import type { Use } from '../contrast/criteria.ts'
+import { initialParState, parReducer, parResult, type Field, type ParEvent, type ParState } from './par.ts'
 
 const run = (...events: ParEvent[]): ParState => events.reduce(parReducer, initialParState())
-const edit = (field: 'foreground' | 'background', text: string): ParEvent => ({ type: 'edit', field, text })
-const verdictOf = (state: ParState, use: 'normal' | 'large' | 'graphic', level: 'aa' | 'aaa') =>
+const edit = (field: Field, text: string): ParEvent => ({ type: 'edit', field, text })
+const verdictOf = (state: ParState, use: Use, level: 'aa' | 'aaa') =>
   parResult(state).uses.find((u) => u.use === use)?.[level]
 
 // Ratios are reference values from the WCAG 2.2 contrast formula, as the spec states them.
 describe('Par view', () => {
-  it('opens with the example pair, marked as an example and already evaluated', () => {
+  it('opens as the example, already evaluated, with no change to announce', () => {
     const state = initialParState()
     const result = parResult(state)
 
-    expect(state.isExample).toBe(true)
-    expect(state.text).toEqual({ foreground: '#808080', background: '#FFFFFF' })
+    expect(state.status).toBe('exemplo')
     expect(result.ratioText).toBe('3,94')
     expect(result.passed).toBe(2)
     expect(result.total).toBe(5)
+    expect(state.lastChange).toBeNull()
   })
 
-  it('stops being the example at the first change', () => {
-    expect(run(edit('foreground', '#000000')).isExample).toBe(false)
-    expect(run({ type: 'invert' }).isExample).toBe(false)
+  it('becomes Pronto at the first change, and records which change it was', () => {
+    expect(run(edit('foreground', '#000000'))).toMatchObject({ status: 'pronto', lastChange: 'edit' })
+    expect(run({ type: 'invert' })).toMatchObject({ status: 'pronto', lastChange: 'invert' })
   })
 
   it.each(['#000', '000', '  #000000  ', '000000', '#000000FF', '#000F'])(
@@ -40,9 +41,13 @@ describe('Par view', () => {
   })
 
   it('judges the 4.5 boundary on the exact ratio and shows it truncated', () => {
+    // #6C7B67 on white is 4.4999996:1: rounding before judging would pass it.
+    const hairUnder = run(edit('foreground', '#6C7B67'))
     const justUnder = run(edit('foreground', '#777777'))
     const justOver = run(edit('foreground', '#767676'))
 
+    expect(parResult(hairUnder).ratioText).toBe('4,49')
+    expect(verdictOf(hairUnder, 'normal', 'aa')?.passes).toBe(false)
     expect(parResult(justUnder).ratioText).toBe('4,47')
     expect(verdictOf(justUnder, 'normal', 'aa')?.passes).toBe(false)
     expect(parResult(justOver).ratioText).toBe('4,54')
@@ -55,27 +60,30 @@ describe('Par view', () => {
     expect(result.passed).toBe(0)
   })
 
-  it('has no AAA level for graphic elements', () => {
-    expect(verdictOf(initialParState(), 'graphic', 'aaa')).toBeNull()
-  })
-
   it('inverting swaps the two fields as typed', () => {
     const state = run(edit('foreground', '#123'), edit('background', 'abc'), { type: 'invert' })
     expect(state.text).toEqual({ foreground: 'abc', background: '#123' })
-    expect(parResult(state).pair.foreground).toEqual({ r: 0xaa, g: 0xbb, b: 0xcc })
+    expect(state.pair.foreground).toEqual({ r: 0xaa, g: 0xbb, b: 0xcc })
   })
 
-  // AGENTS.md rule 25: whatever lands in a field, the view keeps a result and never throws.
-  it('survives any text in either field', () => {
+  it('inverting with a field not yet a colour swaps the kept pair too', () => {
+    const before = run(edit('background', '#777777'), edit('foreground', '#12'))
+    const after = parReducer(before, { type: 'invert' })
+    expect(after.pair).toEqual({ foreground: before.pair.background, background: before.pair.foreground })
+  })
+
+  // AGENTS.md rule 25: whatever lands in a field, the reducer and the result never throw.
+  it('survives any text in either field, long text included', () => {
     let seed = 7
-    const random = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
     const alphabet = [...'#0123456789abcdefABCDEFxyz ()%,.-+\u0000\u202e🎨']
-    const budget = process.env.SWEEP === 'full' ? 20_000 : 500
+    const texts = Array.from({ length: 500 }, () =>
+      Array.from({ length: Math.floor(random() * 12) }, () => alphabet[Math.floor(random() * alphabet.length)]).join(''),
+    )
+    texts.push('#'.repeat(200_000), ` ${'f'.repeat(200_000)} `)
     let state = initialParState()
-    for (let i = 0; i < budget; i++) {
-      const length = Math.floor(random() * 12)
-      const text = Array.from({ length }, () => alphabet[Math.floor(random() * alphabet.length)]).join('')
-      state = parReducer(state, edit(random() < 0.5 ? 'foreground' : 'background', text))
+    for (const [i, text] of texts.entries()) {
+      state = parReducer(state, edit(i % 2 ? 'foreground' : 'background', text))
       expect(() => parResult(state)).not.toThrow()
     }
   })

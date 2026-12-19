@@ -56,12 +56,18 @@ export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const
 /** System font, 16 px body, 1.25 scale. */
 export const typography = {
   fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  /** For colour values the person types, so digits line up. */
+  fontFamilyMono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+  weight: { regular: 400, strong: 600, bold: 700 },
   size: { small: 12.8, body: 16, large: 20, xlarge: 25, xxlarge: 31.25 },
   lineHeight: { body: 1.5, heading: 1.2 },
 } as const
 
 /** Widest the content column grows, in px. */
 export const layout = { contentMaxWidth: 1024 } as const
+
+/** Shapes, in px. Controls are 48 px tall: targets well above 24 px (principle 2). */
+export const shape = { radius: 4, borderThin: 1, borderThick: 2, controlSize: 48 } as const
 
 /** Focus indicator: solid outline, offset from the control. */
 export const focusRing = { width: 2, offset: 2 } as const

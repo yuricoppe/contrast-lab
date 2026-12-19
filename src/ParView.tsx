@@ -3,11 +3,12 @@
  * (docs/ux/screens.md). It renders the state machine in src/par and sends it
  * events; it holds no logic of its own beyond the announcement delay.
  */
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
+import type { Rgb } from './contrast/contrast.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex } from './contrast/hex.ts'
 import { copy } from './copy.ts'
-import { initialParState, parReducer, parResult, type Field, type ParResult, type ParState } from './par/par.ts'
+import { initialParState, parReducer, parResult, type ColourPair, type Field, type ParResult, type ParState } from './par/par.ts'
 
 /** Wait this long after the last change before announcing (spec: ~0.5 s). */
 const ANNOUNCE_DELAY_MS = 500
@@ -15,7 +16,7 @@ const ANNOUNCE_DELAY_MS = 500
 export function ParView() {
   const [state, dispatch] = useReducer(parReducer, undefined, initialParState)
   const result = parResult(state)
-  const announcement = useDelayedAnnouncement(copy.summary(result.ratioText, result.passed, result.total))
+  const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
 
   const edit = (field: Field) => (text: string) => dispatch({ type: 'edit', field, text })
 
@@ -23,18 +24,21 @@ export function ParView() {
     <main className="par-view">
       <h1 className="par-view__title">{copy.appName}</h1>
 
-      {state.isExample && <p className="par-view__example">{copy.exampleLabel}</p>}
+      {/* Hidden, not removed, so the fields do not jump at the first change. */}
+      <p className="par-view__example" data-hidden={state.status !== 'exemplo' || undefined}>
+        {copy.exampleLabel}
+      </p>
 
       <div className="par-view__fields">
-        <ColourField field="foreground" state={state} onChange={edit('foreground')} />
-        <button type="button" className="par-view__button" onClick={() => dispatch({ type: 'invert' })}>
-          <span aria-hidden="true">⇅ </span>
+        <ColourField field="foreground" text={state.text.foreground} colour={state.pair.foreground} onChange={edit('foreground')} />
+        <button type="button" className="par-view__button par-view__invert" onClick={() => dispatch({ type: 'invert' })}>
+          <span aria-hidden="true">{copy.invertIcon} </span>
           {copy.invert}
         </button>
-        <ColourField field="background" state={state} onChange={edit('background')} />
+        <ColourField field="background" text={state.text.background} colour={state.pair.background} onChange={edit('background')} />
       </div>
 
-      <Sample result={result} />
+      <Sample pair={state.pair} />
 
       <p className="par-view__ratio">
         <span className="par-view__ratio-label">{copy.ratioLabel}</span>{' '}
@@ -57,7 +61,18 @@ export function ParView() {
   )
 }
 
-function ColourField({ field, state, onChange }: { field: Field; state: ParState; onChange: (text: string) => void }) {
+function announcementFor(state: ParState, result: ParResult): string | null {
+  if (state.lastChange === null) return null
+  const summary = copy.summary(result.ratioText, result.passed, result.total)
+  if (state.lastChange === 'invert') {
+    return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
+  }
+  return summary
+}
+
+type ColourFieldProps = { field: Field; text: string; colour: Rgb; onChange: (text: string) => void }
+
+function ColourField({ field, text, colour, onChange }: ColourFieldProps) {
   const id = `par-${field}`
   const { label, picker } = copy.field[field]
   return (
@@ -67,7 +82,7 @@ function ColourField({ field, state, onChange }: { field: Field; state: ParState
         <input
           id={id}
           className="par-view__input"
-          value={state.text[field]}
+          value={text}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={`${id}-hint`}
           spellCheck={false}
@@ -78,7 +93,7 @@ function ColourField({ field, state, onChange }: { field: Field; state: ParState
           type="color"
           className="par-view__swatch"
           aria-label={picker}
-          value={toHex(state.pair[field]).toLowerCase()}
+          value={toHex(colour).toLowerCase()}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
         />
       </div>
@@ -89,9 +104,9 @@ function ColourField({ field, state, onChange }: { field: Field; state: ParState
   )
 }
 
-function Sample({ result }: { result: ParResult }) {
-  const foreground = toHex(result.pair.foreground)
-  const background = toHex(result.pair.background)
+function Sample({ pair }: { pair: ColourPair }) {
+  const foreground = toHex(pair.foreground)
+  const background = toHex(pair.background)
   // The person's own colours, not interface colours: inline by design (principle 4).
   return (
     <div
@@ -100,10 +115,10 @@ function Sample({ result }: { result: ParResult }) {
       aria-label={copy.sampleName(foreground, background)}
       style={{ color: foreground, backgroundColor: background }}
     >
-      <span className="par-view__sample-normal">{copy.sampleNormalText}</span>
+      <span>{copy.sampleNormalText}</span>
       <span className="par-view__sample-large">{copy.sampleLargeText}</span>
       <span className="par-view__sample-graphic" style={{ borderColor: foreground }}>
-        ★
+        {copy.sampleGraphicIcon}
       </span>
     </div>
   )
@@ -140,9 +155,9 @@ function ResultTable({ result }: { result: ParResult }) {
   )
 }
 
-/** Icon and word, never colour alone (principle 4). The level prefix shows only on narrow screens, where the column headers are hidden. */
+/** Icon and word, never colour alone (principle 4). The level prefix shows only on narrow screens. */
 function VerdictCell({ level, verdict }: { level: string; verdict: Verdict | null }) {
-  const prefix = <span className="par-view__level">{level}: </span>
+  const prefix = <span className="par-view__level">{copy.levelPrefix(level)}</span>
   if (!verdict) {
     return (
       <>
@@ -152,28 +167,29 @@ function VerdictCell({ level, verdict }: { level: string; verdict: Verdict | nul
       </>
     )
   }
+  const { icon, word } = verdict.passes ? copy.verdict.pass : copy.verdict.fail
   return (
-    <span className={verdict.passes ? 'par-view__verdict' : 'par-view__verdict par-view__verdict--fail'}>
+    <span className={verdict.passes ? undefined : 'par-view__verdict--fail'}>
       {prefix}
-      <span aria-hidden="true">{verdict.passes ? '✓ ' : '✕ '}</span>
-      <strong>{verdict.passes ? copy.passes : copy.fails}</strong> — {copy.verdictDetail(verdict)}
+      <span aria-hidden="true">{icon} </span>
+      <strong>{word}</strong>
+      {copy.verdict.separator}
+      {copy.verdict.detail(verdict)}
     </span>
   )
 }
 
 /**
- * Announces `text` once it has stopped changing for ANNOUNCE_DELAY_MS, so
- * typing is not read key by key. Nothing is announced on load: only a change
- * the person made.
+ * Announces `text` once the person has stopped changing the pair for
+ * ANNOUNCE_DELAY_MS: the delay restarts on every change (every new state), not
+ * only when the text changes, so a valid prefix typed on the way is not read.
  */
-function useDelayedAnnouncement(text: string): string {
+function useDelayedAnnouncement(state: ParState, text: string | null): string {
   const [announced, setAnnounced] = useState('')
-  const onLoad = useRef<string | null>(text)
   useEffect(() => {
-    if (onLoad.current === text) return
-    onLoad.current = null
+    if (text === null) return
     const timer = setTimeout(() => setAnnounced(text), ANNOUNCE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [text])
+  }, [state, text])
   return announced
 }

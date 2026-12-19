@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { focusRing, layout, space, themes, typography, type ColorTokens } from './tokens.ts'
+import { focusRing, layout, shape, space, themes, typography, type ColorTokens } from './tokens.ts'
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 const px = (n: number) => `${n / 16}rem`
@@ -23,12 +23,20 @@ ${Object.entries(space)
   .map(([step, value]) => `  --space-${step}: ${px(value)};`)
   .join('\n')}
   --font-family: ${typography.fontFamily};
+  --font-family-mono: ${typography.fontFamilyMono};
+${Object.entries(typography.weight)
+  .map(([name, value]) => `  --font-weight-${kebab(name)}: ${value};`)
+  .join('\n')}
 ${Object.entries(typography.size)
   .map(([name, value]) => `  --font-size-${kebab(name)}: ${px(value)};`)
   .join('\n')}
   --line-height-body: ${typography.lineHeight.body};
   --line-height-heading: ${typography.lineHeight.heading};
   --layout-content-max-width: ${px(layout.contentMaxWidth)};
+  --radius: ${shape.radius}px;
+  --border-thin: ${shape.borderThin}px;
+  --border-thick: ${shape.borderThick}px;
+  --control-size: ${px(shape.controlSize)};
   --focus-ring-width: ${focusRing.width}px;
   --focus-ring-offset: ${focusRing.offset}px;
 }

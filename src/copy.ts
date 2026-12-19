@@ -18,9 +18,11 @@ export const copy = {
   } satisfies Record<Field, { label: string; picker: string }>,
   hexHint: 'Hex, por exemplo #1F2937',
   invert: 'Inverter cores',
+  invertIcon: '⇅',
 
   sampleName: (foreground: string, background: string) => `Amostra: ${foreground} sobre ${background}`,
-  sampleNormalText: 'Texto normal de exemplo',
+  sampleNormalText: 'Texto normal',
+  sampleGraphicIcon: '★',
   sampleLargeText: 'Texto grande',
 
   ratioLabel: 'Razão de contraste',
@@ -32,15 +34,24 @@ export const copy = {
     large: { name: 'Texto grande', detail: '(a partir de 24 px, ou 18,66 px em negrito)' },
     graphic: { name: 'Elemento gráfico', detail: '(ícones, bordas, indicador de foco)' },
   } satisfies Record<Use, { name: string; detail: string | null }>,
-  passes: 'Passa',
-  fails: 'Falha',
-  verdictDetail: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
+  /** "AA: " before each verdict on narrow screens, where the column headers are hidden. */
+  levelPrefix: (level: string) => `${level}: `,
+  /** A verdict reads "{icon} {word} — {detail}": "✓ Passa — 1.4.3, mínimo 4,5:1". */
+  verdict: {
+    pass: { icon: '✓', word: 'Passa' },
+    fail: { icon: '✕', word: 'Falha' },
+    separator: ' — ',
+    detail: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
+  },
   notApplicable: 'Não se aplica',
   /** After the level prefix on narrow screens: "AAA: não se aplica". */
   notApplicableAfterLevel: 'não se aplica',
 
   summary: (ratioText: string, passed: number, total: number) =>
     `Razão ${ratioText} para 1. Passa em ${passed} de ${total} critérios.`,
+  /** Inverting does not change the ratio, so the announcement says what moved. */
+  invertedSummary: (foreground: string, background: string, summary: string) =>
+    `Cores invertidas: ${foreground} sobre ${background}. ${summary}`,
 
   explanationTitle: 'O que significam estes critérios',
   explanation: [
