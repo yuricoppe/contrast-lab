@@ -80,10 +80,10 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
     Se estiver errada: mudam os tokens; nenhum fluxo muda.
 11. **Se o navegador negar a cópia, a tela pede para copiar o endereço da barra.** (2026-12-18)
     Se estiver errada: muda uma linha de microcopy e um caso de borda.
-12. **Enquanto a vista Par está vazia (#4 até #7), ela diz "Em construção: a verificação de pares de cores ainda não está disponível."** (2026-12-18) A regra 14 do `AGENTS.md` pede que a interface diga o que ainda não funciona; o texto some quando o estado Exemplo chegar (#7).
-    Se estiver errada: muda uma linha de microcopy temporária.
 13. **Um valor muito longo fica inteiro no campo de uma linha, que rola por dentro; só a mensagem de erro quebra linha.** (2026-12-18) A spec dizia que o valor "quebra", o que um campo de uma linha não faz. [#5](https://github.com/yuricoppe/contrast-lab/issues/5)
     Se estiver errada: os campos viram áreas de texto de várias linhas, o que muda o layout da variante A e o comportamento de colar.
+14. **Textos que a spec não definiu, na vista Par:** a amostra mostra "Texto normal", "Texto grande" e o ícone ★ (sem a palavra "exemplo", que é do estado Exemplo); o cabeçalho da coluna de Usos diz "Uso"; os ícones são ⇅ (Inverter cores), ✓ (Passa) e ✕ (Falha); depois de inverter, o anúncio diz "Cores invertidas: {primeiro plano} sobre {fundo}." antes do resumo, porque a razão não muda e sem isso nada seria anunciado; a explicação dos critérios diz que 1.4.3 (AA) e 1.4.6 (AAA) valem para texto e 1.4.11 (AA) para ícones, bordas e o indicador de foco, que texto grande é a partir de 24 px ou 18,66 px em negrito, e que passa ou falha é decidido pela razão exata, sem arredondar. (2026-12-18) [#7](https://github.com/yuricoppe/contrast-lab/issues/7) [princípio 3]
+    Se estiver errada: mudam textos no módulo de textos; nenhum comportamento muda.
 
 ## Em aberto
 

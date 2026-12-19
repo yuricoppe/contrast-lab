@@ -2,35 +2,134 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
+const SAMPLE = '[role="img"][aria-label^="Amostra"]'
 
+/**
+ * Runs axe on the whole view. The pair sample shows the person's own colours,
+ * which may fail on purpose (the example does), so it is checked for every rule
+ * except colour contrast (spec: Testes de UI).
+ */
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(axeTags).analyze()
-  expect(results.violations).toEqual([])
+  const view = await new AxeBuilder({ page }).withTags(axeTags).exclude(SAMPLE).analyze()
+  expect(view.violations).toEqual([])
+  const sample = await new AxeBuilder({ page }).withTags(axeTags).include(SAMPLE).disableRules(['color-contrast']).analyze()
+  expect(sample.violations).toEqual([])
 }
 
 const horizontalOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
+const foregroundField = (page: Page) => page.getByRole('textbox', { name: 'Cor do primeiro plano', exact: true })
+const backgroundField = (page: Page) => page.getByRole('textbox', { name: 'Cor de fundo', exact: true })
+const resultRow = (page: Page, use: string) =>
+  page.getByRole('table', { name: 'Resultado por uso' }).getByRole('row', { name: new RegExp(`^${use}`) })
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme })
 
-    test('the Par view has no accessibility violations', async ({ page }) => {
+    test('the example and a checked pair have no accessibility violations', async ({ page }) => {
       await page.goto('/')
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await foregroundField(page).fill('#1F2937')
+      await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeHidden()
+      await page.getByText('O que significam estes critérios').click()
       await expectNoAxeViolations(page)
     })
 
     // 320 CSS px is WCAG 1.4.10's reflow width: a 1280 px window at 400% zoom,
     // so it also covers 200% zoom.
-    test('at 320 px wide the Par view reflows without horizontal scroll', async ({ page }) => {
+    test('at 320 px wide the Par view reflows and each verdict keeps its level', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 })
       await page.goto('/')
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+      await expect(resultRow(page, 'Texto normal').getByText('AA: ', { exact: false }).first()).toBeVisible()
+      await expect(resultRow(page, 'Elemento gráfico')).toContainText('AAA: não se aplica', { useInnerText: true })
       await expectNoAxeViolations(page)
     })
   })
 }
+
+for (const width of [1280, 320]) {
+  test(`the whole check works from the keyboard, in visual order, at ${width} px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 })
+  await page.goto('/')
+  const order = [
+    foregroundField(page),
+    page.getByLabel('Escolher cor do primeiro plano', { exact: true }),
+    page.getByRole('button', { name: 'Inverter cores' }),
+    backgroundField(page),
+    page.getByLabel('Escolher cor de fundo', { exact: true }),
+    page.getByText('O que significam estes critérios'),
+  ]
+  for (const target of order) {
+    await page.keyboard.press('Tab')
+    await expect(target).toBeFocused()
+  }
+
+  const explanation = page.getByText('Texto grande é a partir de 24 px', { exact: false })
+  await expect(explanation).toBeHidden()
+  await page.keyboard.press('Enter')
+  await expect(explanation).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(explanation).toBeHidden()
+  })
+}
+
+test('typing a pair updates the result table', async ({ page }) => {
+  await page.goto('/')
+  await foregroundField(page).fill('#767676')
+
+  await expect(page.getByText('4,54:1')).toBeVisible()
+  await expect(resultRow(page, 'Texto normal')).toContainText('Passa — 1.4.3, mínimo 4,5:1')
+  await expect(resultRow(page, 'Texto normal')).toContainText('Falha — 1.4.6, mínimo 7:1')
+  await expect(resultRow(page, 'Elemento gráfico')).toContainText('Não se aplica', { useInnerText: true })
+})
+
+// The clock is driven by hand (no sleeps): keys 200 ms apart, then a 500 ms pause.
+test('the result is announced only after typing stops, never on load or mid-word', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  const live = page.locator('[aria-live="polite"]')
+  await page.clock.runFor(1000)
+  await expect(live).toHaveText('')
+
+  await foregroundField(page).fill('')
+  for (const key of '#123456') {
+    await foregroundField(page).press(key)
+    await page.clock.runFor(200)
+  }
+  // "#123" is already a colour on the way; it must not be read out.
+  await expect(live).toHaveText('')
+
+  await page.clock.runFor(500)
+  await expect(live).toHaveText('Razão 12,71 para 1. Passa em 5 de 5 critérios.')
+})
+
+test('inverting says which colours moved, since the ratio stays the same', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Inverter cores' }).click()
+  await page.clock.runFor(500)
+
+  await expect(page.getByRole('img', { name: 'Amostra: #FFFFFF sobre #808080' })).toBeVisible()
+  await expect(page.locator('[aria-live="polite"]')).toHaveText(
+    'Cores invertidas: #FFFFFF sobre #808080. Razão 3,94 para 1. Passa em 2 de 5 critérios.',
+  )
+})
+
+// Between the narrow breakpoint and ~760 px (200% zoom on a laptop) the three
+// columns must shrink, not overflow or overlap.
+test('at 700 px the fields fit and both colour pickers can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 })
+  await page.goto('/')
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  for (const name of ['Escolher cor do primeiro plano', 'Escolher cor de fundo']) {
+    await page.getByLabel(name, { exact: true }).click({ trial: true })
+  }
+})
 
 test('the Par view follows the system colour scheme', async ({ page }) => {
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)

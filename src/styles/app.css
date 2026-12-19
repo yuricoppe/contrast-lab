@@ -1,4 +1,7 @@
-/* Every colour, size and spacing comes from tokens.css (generated). */
+/* Every colour, size, spacing, weight and border comes from tokens.css
+   (generated). Exceptions: the person's own colours, inline in the pair
+   sample; the 40rem breakpoint, because custom properties cannot be used in
+   media queries; and the 1px of the standard visually-hidden pattern. */
 
 *,
 *::before,
@@ -20,19 +23,250 @@ body {
   outline-offset: var(--focus-ring-offset);
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Par view: layout A (docs/ux/screens.md) */
+
 .par-view {
   max-width: var(--layout-content-max-width);
   margin-inline: auto;
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: grid;
+  gap: var(--space-6);
 }
 
 .par-view__title {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--font-size-xxlarge);
   line-height: var(--line-height-heading);
 }
 
-.par-view__intro {
+.par-view__example {
   margin: 0;
+  /* Keeps its space after the first change, so nothing below it jumps. */
+  &[data-hidden] {
+    visibility: hidden;
+  }
+
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__fields {
+  display: grid;
+  /* minmax(0, …) lets the fields shrink below their content, or the row
+     overflows between the narrow breakpoint and ~760 px (200% zoom). */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.par-view__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.par-view__field label {
+  font-weight: var(--font-weight-strong);
+}
+
+.par-view__field-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.par-view__input {
+  flex: 1;
+  min-width: 0;
+  inline-size: 0;
+  min-height: var(--control-size);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-family: var(--font-family-mono);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__swatch {
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.par-view__hint {
+  margin: 0;
+  font-size: var(--font-size-small);
   color: var(--color-text-muted);
+}
+
+.par-view__button {
+  min-height: var(--control-size);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Lines up with the inputs: below the field labels, like layout A. */
+.par-view__invert {
+  margin-block-start: calc(var(--font-size-body) * var(--line-height-body) + var(--space-1));
+}
+
+.par-view__button:hover,
+.par-view__swatch:hover {
+  border-color: var(--color-text);
+}
+
+/* Pressed reads at 3:1 or more: a thick inset ring in the text colour. */
+.par-view__button:active,
+.par-view__swatch:active {
+  box-shadow: inset 0 0 0 var(--border-thick) var(--color-text);
+}
+
+.par-view__sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__sample-large {
+  font-size: var(--font-size-xlarge);
+}
+
+.par-view__sample-graphic {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  border: var(--border-thick) solid;
+  border-radius: var(--radius);
+}
+
+.par-view__ratio {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.par-view__ratio-label {
+  color: var(--color-text-muted);
+}
+
+.par-view__ratio-value {
+  font-size: var(--font-size-xxlarge);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.par-view__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.par-view__table caption {
+  padding-block-end: var(--space-2);
+  text-align: start;
+  font-weight: var(--font-weight-bold);
+}
+
+.par-view__table th,
+.par-view__table td {
+  padding: var(--space-3);
+  text-align: start;
+  vertical-align: top;
+  border-block-end: var(--border-thin) solid var(--color-border);
+}
+
+.par-view__table thead th {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-muted);
+}
+
+.par-view__use-detail {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.par-view__level,
+.par-view__narrow-only {
+  display: none;
+}
+
+.par-view__verdict--fail strong {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-thick);
+}
+
+.par-view__explanation summary {
+  min-height: var(--space-6);
+  font-weight: var(--font-weight-strong);
+  cursor: pointer;
+}
+
+.par-view__explanation p {
+  margin: var(--space-2) 0 0;
+}
+
+/* Narrow screens: fields stack; the table becomes one block per Uso and each
+   verdict carries its level, since the column headers are hidden. */
+@media (max-width: 40rem) {
+  .par-view__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .par-view__invert {
+    justify-self: stretch;
+    margin-block-start: 0;
+  }
+
+  .par-view__table thead {
+    display: none;
+  }
+
+  .par-view__table tr {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-block-end: var(--border-thin) solid var(--color-border);
+  }
+
+  .par-view__table th,
+  .par-view__table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .par-view__level,
+  .par-view__narrow-only {
+    display: inline;
+  }
+
+  .par-view__wide-only {
+    display: none;
+  }
 }

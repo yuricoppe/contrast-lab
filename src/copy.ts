@@ -1,10 +1,62 @@
 /**
  * Every text the interface shows, in pt-BR (docs/ux/voice.md: texts stay in
- * one place so a second language does not mean rewriting screens).
+ * one place so a second language does not mean rewriting screens). The words
+ * come from the spec's microcopy table (docs/specs/verificar-par-de-cores.md).
  */
+import type { Criterion, Use } from './contrast/criteria.ts'
+import type { Field } from './par/par.ts'
+
+const decimal = (n: number) => String(n).replace('.', ',')
+
 export const copy = {
   appName: 'Contrast Lab',
-  // Temporary, until the Exemplo state lands (#7): AGENTS.md rule 14 asks the
-  // interface to say what does not work yet.
-  underConstruction: 'Em construção: a verificação de pares de cores ainda não está disponível.',
+  exampleLabel: 'Exemplo: troque as cores para verificar as suas',
+
+  field: {
+    foreground: { label: 'Cor do primeiro plano', picker: 'Escolher cor do primeiro plano' },
+    background: { label: 'Cor de fundo', picker: 'Escolher cor de fundo' },
+  } satisfies Record<Field, { label: string; picker: string }>,
+  hexHint: 'Hex, por exemplo #1F2937',
+  invert: 'Inverter cores',
+  invertIcon: '⇅',
+
+  sampleName: (foreground: string, background: string) => `Amostra: ${foreground} sobre ${background}`,
+  sampleNormalText: 'Texto normal',
+  sampleGraphicIcon: '★',
+  sampleLargeText: 'Texto grande',
+
+  ratioLabel: 'Razão de contraste',
+  ratioValue: (ratioText: string) => `${ratioText}:1`,
+
+  table: { caption: 'Resultado por uso', use: 'Uso', aa: 'AA', aaa: 'AAA' },
+  use: {
+    normal: { name: 'Texto normal', detail: null },
+    large: { name: 'Texto grande', detail: '(a partir de 24 px, ou 18,66 px em negrito)' },
+    graphic: { name: 'Elemento gráfico', detail: '(ícones, bordas, indicador de foco)' },
+  } satisfies Record<Use, { name: string; detail: string | null }>,
+  /** "AA: " before each verdict on narrow screens, where the column headers are hidden. */
+  levelPrefix: (level: string) => `${level}: `,
+  /** A verdict reads "{icon} {word} — {detail}": "✓ Passa — 1.4.3, mínimo 4,5:1". */
+  verdict: {
+    pass: { icon: '✓', word: 'Passa' },
+    fail: { icon: '✕', word: 'Falha' },
+    separator: ' — ',
+    detail: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
+  },
+  notApplicable: 'Não se aplica',
+  /** After the level prefix on narrow screens: "AAA: não se aplica". */
+  notApplicableAfterLevel: 'não se aplica',
+
+  summary: (ratioText: string, passed: number, total: number) =>
+    `Razão ${ratioText} para 1. Passa em ${passed} de ${total} critérios.`,
+  /** Inverting does not change the ratio, so the announcement says what moved. */
+  invertedSummary: (foreground: string, background: string, summary: string) =>
+    `Cores invertidas: ${foreground} sobre ${background}. ${summary}`,
+
+  explanationTitle: 'O que significam estes critérios',
+  explanation: [
+    '1.4.3 (AA) e 1.4.6 (AAA) valem para texto; 1.4.11 (AA) vale para ícones, bordas e o indicador de foco.',
+    'Texto grande é a partir de 24 px, ou 18,66 px em negrito.',
+    'Passa ou falha é decidido pela razão exata, sem arredondar: 4,49:1 falha num mínimo de 4,5:1.',
+  ],
 } as const
