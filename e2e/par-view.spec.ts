@@ -173,7 +173,10 @@ test('text grows with the user font size', async ({ page }) => {
   await page.goto('/')
   const normal = await headingSize()
 
-  await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+  // Through the CSSOM: the site's CSP blocks injected <style> elements, as it should.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
   expect(await headingSize()).toBeGreaterThanOrEqual(normal * 1.9)
 })
 
@@ -283,6 +286,8 @@ test.describe('the link', () => {
 test.describe('Copiar link', () => {
   test('copies the link of the pair and confirms for a few seconds, again on every copy', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    // No fade: it runs on the real clock, and axe would measure the text half transparent.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.clock.install()
     await page.goto('/?fg=1F2937&bg=FFFFFF')
     const button = page.getByRole('button', { name: 'Copiar link' })
