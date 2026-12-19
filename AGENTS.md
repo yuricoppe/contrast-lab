@@ -106,6 +106,7 @@ Conventions:
 - Two TypeScript projects: `tsconfig.json` for the browser app (no Node types) and `tsconfig.node.json` for the tooling (token generator, configs, e2e); `pnpm typecheck` checks both.
 - Interface text lives in one pt-BR copy module, never inline in components (docs/ux/voice.md).
 - Security headers live in `vercel.json` (strict CSP, nothing inline: no `<script>` or `<style>` in markup, no `style` attributes in HTML; React's `style` prop is fine, it goes through the CSSOM). `vite preview`, and so the e2e suite, serves the same headers; `pnpm dev` does not (Vite injects inline styles and an inline module script there). An e2e test fails on a CSP violation along the main flow.
+- A scheduled workflow, `sweep`, runs the full Correção property sweep (`CORRECTION_SWEEP=20000` against `src/par/correction.test.ts`) every Monday, by hand from the Actions tab, and on pull requests that change it; pull requests otherwise run the small default sample.
 - CI runs the commands above on every pull request (jobs `agents-block`, `checks`, `e2e`); when `e2e` fails, its report and traces are in the run's `playwright-report` artifact. Dependabot does not propose the TypeScript, ESLint and `@types/node` majors held back above.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.

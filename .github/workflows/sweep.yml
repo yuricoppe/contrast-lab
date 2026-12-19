@@ -1,0 +1,43 @@
+# The full Correção property sweep (#30). Pull requests run a small fixed
+# sample of colour pairs (src/par/correction.test.ts); this runs the whole set
+# once a week, and by hand from the Actions tab. A failing pair shows in the
+# log by name: each case is titled with its colours ("for 3A7F12 on FFFFFF").
+# Actions are pinned to commit SHAs, as in ci.yml; the comment names the release.
+# It only reads the repository: no secrets, no write token, nothing pushed.
+name: sweep
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+  # A pull request that changes this file runs it too, so the change is tested before it lands.
+  pull_request:
+    paths:
+      - .github/workflows/sweep.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sweep-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  correction-sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Full Correção sweep
+        run: pnpm exec vitest run src/par/correction.test.ts
+        env:
+          # About 32 000 cases, some 15 s on a laptop; pull requests run 120.
+          CORRECTION_SWEEP: '20000'
