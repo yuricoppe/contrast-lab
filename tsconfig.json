@@ -27,6 +27,7 @@
     "src"
   ],
   "exclude": [
-    "src/design/build-tokens.ts"
+    "src/design/build-tokens.ts",
+    "src/**/*.test.ts"
   ]
 }

@@ -1,0 +1,24 @@
+import type { Rgb } from './contrast.ts'
+
+/** An sRGB colour with opacity, `a` from 0 to 1. */
+export type Rgba = Rgb & { a: number }
+
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+/**
+ * Reads a hex colour (3, 4, 6 or 8 digits, with or without `#`, any case,
+ * surrounding spaces ignored). Returns null for anything else; never throws.
+ */
+export function readHex(input: string): Rgba | null {
+  const match = HEX.exec(input.trim())
+  if (!match?.[1]) return null
+  const digits = match[1]
+  const full = digits.length <= 4 ? [...digits].map((d) => d + d).join('') : digits
+  const channel = (i: number) => parseInt(full.slice(i * 2, i * 2 + 2), 16)
+  return { r: channel(0), g: channel(1), b: channel(2), a: full.length === 8 ? channel(3) / 255 : 1 }
+}
+
+/** `#RRGGBB`, upper case. */
+export function toHex({ r, g, b }: Rgb): string {
+  return '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
