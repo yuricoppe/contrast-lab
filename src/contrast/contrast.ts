@@ -7,6 +7,9 @@
 /** An opaque sRGB colour, each channel 0–255. */
 export type Rgb = { r: number; g: number; b: number }
 
+/** An sRGB colour with opacity, `a` from 0 to 1. */
+export type Rgba = Rgb & { a: number }
+
 function linearise(channel: number): number {
   const c = channel / 255
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -22,4 +25,14 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   const lb = relativeLuminance(b)
   const [lighter, darker] = la >= lb ? [la, lb] : [lb, la]
   return (lighter + 0.05) / (darker + 0.05)
+}
+
+/**
+ * What the browser shows for a transparent foreground over an opaque
+ * background: source-over blending, rounded to whole 8-bit channels as it is
+ * displayed. Contrast is then judged on this colour.
+ */
+export function composite(foreground: Rgba, background: Rgb): Rgb {
+  const mix = (f: number, b: number) => Math.round(f * foreground.a + b * (1 - foreground.a))
+  return { r: mix(foreground.r, background.r), g: mix(foreground.g, background.g), b: mix(foreground.b, background.b) }
 }

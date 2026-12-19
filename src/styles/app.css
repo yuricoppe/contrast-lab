@@ -121,6 +121,29 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* "No colour" over the native picker while its field has an error. */
+.par-view__swatch-wrap {
+  position: relative;
+  display: inline-flex;
+
+  &[data-empty]::after {
+    content: '';
+    position: absolute;
+    inset: var(--border-thin);
+    border-radius: var(--radius);
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - var(--border-thin)),
+        var(--color-text) calc(50% - var(--border-thin)),
+        var(--color-text) calc(50% + var(--border-thin)),
+        transparent calc(50% + var(--border-thin))
+      ),
+      var(--color-surface);
+  }
+}
+
 .par-view__hint {
   margin: 0;
   font-size: var(--font-size-small);

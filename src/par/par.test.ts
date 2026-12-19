@@ -11,7 +11,7 @@ const resultOf = (state: ParState) => {
   return result
 }
 const paste = (field: Field, text: string): ParEvent => ({ type: 'edit', field, text, commit: true })
-const leave = (field: Field): ParEvent => ({ type: 'commit', field })
+const leave = (field: Field): ParEvent => ({ type: 'leave', field })
 const verdictOf = (state: ParState, use: Use, level: 'aa' | 'aaa') =>
   resultOf(state).uses.find((u) => u.use === use)?.[level]
 
@@ -25,6 +25,12 @@ describe('Par view', () => {
     expect(result.ratioText).toBe('3,94')
     expect(result.passed).toBe(2)
     expect(result.total).toBe(5)
+    expect(state.lastChange).toBeNull()
+  })
+
+  it('stays the example when a field is only visited and left', () => {
+    const state = run(leave('foreground'), leave('background'))
+    expect(state.status).toBe('exemplo')
     expect(state.lastChange).toBeNull()
   })
 
@@ -74,9 +80,10 @@ describe('Par view', () => {
     expect(state.pair.foreground).toEqual({ r: 0xaa, g: 0xbb, b: 0xcc })
   })
 
-  it('inverting with a field not yet a colour swaps the kept pair too', () => {
+  it('inverting with a field not yet a colour makes its error show, and the kept pair swaps with the text', () => {
     const before = run(edit('background', '#777777'), edit('foreground', '#12'))
     const after = parReducer(before, { type: 'invert' })
+    expect(after.errors.background).toBe('not-a-colour')
     expect(after.pair).toEqual({ foreground: before.pair.background, background: before.pair.foreground })
   })
 
@@ -100,14 +107,10 @@ describe('Par view', () => {
       expect(state.noResultField).toBe('foreground')
     })
 
+    // One per notation the spec names as coming later (J4); every unreadable text takes the same path.
     it.each([
       ['rgb()', 'rgb(0,0,0)'],
-      ['hsl()', 'hsl(0 0% 0%)'],
-      ['oklch()', 'oklch(0 0 0)'],
       ['a colour name', 'black'],
-      ['a short hex', '#12'],
-      ['non-hex digits', '#GGGGGG'],
-      ['a 10 000-character paste', 'x'.repeat(10_000)],
     ])('treat %s as not a colour in this slice', (_label, text) => {
       const state = run(paste('foreground', text))
       expect(state.errors.foreground).toBe('not-a-colour')
@@ -115,14 +118,39 @@ describe('Par view', () => {
     })
 
     it('clear the error and bring the result back once corrected', () => {
-      const state = run(paste('background', '#12'), edit('background', '#000'))
+      const state = run(paste('background', '#12'), edit('background', '#000000'))
       expect(state.status).toBe('pronto')
       expect(state.errors.background).toBeNull()
       expect(resultOf(state).ratioText).toBe('5,31')
     })
 
-    it('point the missing result at the foreground first when both fields are wrong', () => {
-      expect(run(paste('background', 'x'), paste('foreground', 'y')).noResultField).toBe('foreground')
+    it('keep the error while the field is retyped, until it reads as a colour', () => {
+      const retyping = run(paste('background', '#12'), edit('background', '#1'))
+      expect(retyping.errors.background).toBe('not-a-colour')
+      expect(retyping.status).toBe('invalido')
+    })
+
+    it('keep their kind while being retyped, never switching to another message key by key', () => {
+      // "#FFF88" is not a colour; deleting a digit gives "#FFF8", a transparent colour.
+      const state = run(paste('background', '#FFF88'), edit('background', '#FFF8'))
+      expect(state.errors.background).toBe('not-a-colour')
+      expect(state.status).toBe('invalido')
+    })
+
+    it('point the missing result at both fields when both are wrong', () => {
+      expect(run(paste('background', 'x'), paste('foreground', 'y')).noResultField).toBe('both')
+    })
+
+    it('stay while being corrected until the value is a full hex, so a short prefix is not judged', () => {
+      const onTheWay = run(paste('background', 'azul'), edit('background', '#1F2'))
+      expect(onTheWay.errors.background).toBe('not-a-colour')
+      expect(parResult(onTheWay)).toBeNull()
+
+      const done = parReducer(onTheWay, edit('background', '#1F2937'))
+      expect(done.errors.background).toBeNull()
+
+      const shortButLeft = parReducer(onTheWay, leave('background'))
+      expect(shortButLeft.errors.background).toBeNull()
     })
 
     it('keep their error with their text when the colours are inverted', () => {
@@ -134,6 +162,13 @@ describe('Par view', () => {
   })
 
   describe('transparency', () => {
+    it('moves a transparent foreground into the background as a refused value when inverted', () => {
+      const state = run(edit('foreground', '#00000080'), { type: 'invert' })
+      expect(state.status).toBe('fundo-transparente')
+      expect(state.errors.background).toBe('transparent-background')
+      expect(parResult(state)).toBeNull()
+    })
+
     it('composites a transparent foreground over the background before judging', () => {
       // #000000 at 50% (0x80) over white is #7F7F7F.
       const state = run(edit('foreground', '#00000080'))

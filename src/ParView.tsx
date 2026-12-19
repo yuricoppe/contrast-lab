@@ -32,8 +32,9 @@ export function ParView() {
     text: state.text[field],
     colour: state.pair[field],
     error: state.errors[field],
+    describedByExtra: field === 'foreground' && result?.composited ? COMPOSITED_ID : null,
     onEdit: (text: string, commit: boolean) => dispatch({ type: 'edit', field, text, commit }),
-    onLeave: () => dispatch({ type: 'commit', field }),
+    onLeave: () => dispatch({ type: 'leave', field }),
   })
 
   return (
@@ -62,14 +63,18 @@ export function ParView() {
               <span className="par-view__ratio-label">{copy.ratioLabel}</span>{' '}
               <span className="par-view__ratio-value">{copy.ratioValue(result.ratioText)}</span>
             </p>
-            {result.composited && <p className="par-view__hint">{copy.composited(toHex(result.composited))}</p>}
+            {result.composited && (
+              <p id={COMPOSITED_ID} className="par-view__hint">
+                {copy.composited(toHex(result.composited))}
+              </p>
+            )}
           </div>
           <ResultTable result={result} />
         </>
       ) : (
         <>
           <div className="par-view__sample par-view__sample--empty" aria-hidden="true" />
-          <p className="par-view__no-result">{copy.noResult[state.noResultField ?? 'foreground']}</p>
+          <p className="par-view__no-result">{noResultMessage(state)}</p>
         </>
       )}
 
@@ -87,10 +92,27 @@ export function ParView() {
   )
 }
 
+const COMPOSITED_ID = 'par-composited'
+
+function noResultMessage(state: ParState): string {
+  return copy.noResult[state.noResultField ?? 'foreground']
+}
+
+/** What the live region says after a change: the result, or why there is none, and what moved. */
 function announcementFor(state: ParState, result: ParResult | null): string | null {
   if (state.lastChange === null) return null
-  if (!result) return copy.noResult[state.noResultField ?? 'foreground']
-  const summary = copy.summary(result.ratioText, result.passed, result.total)
+  if (!result) {
+    // The reason is said too: on paste the focus stays in the field, so the error would never be read.
+    const reasons = (['foreground', 'background'] as const).flatMap((f) => {
+      const error = state.errors[f]
+      return error ? [copy.fieldError[error]] : []
+    })
+    const message = [noResultMessage(state), ...new Set(reasons)].join(' ')
+    return state.lastChange === 'invert' ? copy.invertedNoResult(message) : message
+  }
+  const parts = [copy.summary(result.ratioText, result.passed, result.total)]
+  if (result.composited) parts.unshift(copy.compositedSpoken(toHex(result.composited)))
+  const summary = parts.join(' ')
   if (state.lastChange === 'invert') {
     return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
   }
@@ -102,14 +124,17 @@ type ColourFieldProps = {
   text: string
   colour: Rgb
   error: FieldError | null
+  /** Another element that describes this field (the composited colour, for a transparent foreground). */
+  describedByExtra: string | null
   onEdit: (text: string, commit: boolean) => void
   onLeave: () => void
 }
 
-function ColourField({ field, text, colour, error, onEdit, onLeave }: ColourFieldProps) {
+function ColourField({ field, text, colour, error, describedByExtra, onEdit, onLeave }: ColourFieldProps) {
   const id = `par-${field}`
   const { label, picker } = copy.field[field]
-  const describedBy = error ? `${id}-hint ${id}-error` : `${id}-hint`
+  // The error replaces the hint (it already gives the example), so it is read first and once.
+  const describedBy = [error ? `${id}-error` : `${id}-hint`, describedByExtra].filter(Boolean).join(' ')
   return (
     <div className="par-view__field">
       <label htmlFor={id}>{label}</label>
@@ -121,23 +146,32 @@ function ColourField({ field, text, colour, error, onEdit, onLeave }: ColourFiel
           // A paste arrives whole, so its error shows at once (F1); typing waits for blur.
           onChange={(e) => onEdit(e.target.value, (e.nativeEvent as InputEvent).inputType === 'insertFromPaste')}
           onBlur={onLeave}
+          // Enter means "this is my value", like leaving the field.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onLeave()
+          }}
           aria-invalid={error !== null}
           aria-describedby={describedBy}
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
         />
-        <input
-          type="color"
-          className="par-view__swatch"
-          aria-label={picker}
-          value={toHex(colour).toLowerCase()}
-          onChange={(e) => onEdit(e.target.value.toUpperCase(), true)}
-        />
+        {/* With an error, the picker shows "no colour": its value cannot be empty, so a slash covers it. */}
+        <span className="par-view__swatch-wrap" data-empty={error !== null || undefined}>
+          <input
+            type="color"
+            className="par-view__swatch"
+            aria-label={picker}
+            value={toHex(colour).toLowerCase()}
+            onChange={(e) => onEdit(e.target.value.toUpperCase(), true)}
+          />
+        </span>
       </div>
-      <p id={`${id}-hint`} className="par-view__hint">
-        {copy.hexHint}
-      </p>
+      {!error && (
+        <p id={`${id}-hint`} className="par-view__hint">
+          {copy.hexHint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="par-view__error">
           <span aria-hidden="true">{copy.errorIcon} </span>

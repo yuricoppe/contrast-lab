@@ -24,7 +24,11 @@ export const copy = {
   } satisfies Record<FieldError, string>,
   errorIcon: '✕',
   /** Replaces the result table when there is no result. */
-  noResult: { foreground: 'Sem resultado: corrija a cor do primeiro plano.', background: 'Sem resultado: corrija a cor de fundo.' } satisfies Record<Field, string>,
+  noResult: {
+    foreground: 'Sem resultado: corrija a cor do primeiro plano.',
+    background: 'Sem resultado: corrija a cor de fundo.',
+    both: 'Sem resultado: corrija as duas cores.',
+  } satisfies Record<Field | 'both', string>,
   invert: 'Inverter cores',
   invertIcon: '⇅',
 
@@ -61,6 +65,10 @@ export const copy = {
   /** Inverting does not change the ratio, so the announcement says what moved. */
   invertedSummary: (foreground: string, background: string, summary: string) =>
     `Cores invertidas: ${foreground} sobre ${background}. ${summary}`,
+  /** Inverting when there is no result: nothing to name but the move itself. */
+  invertedNoResult: (message: string) => `Cores invertidas. ${message}`,
+  /** Said with the summary when the foreground was transparent. */
+  compositedSpoken: (hex: string) => `Calculado com ${hex}.`,
 
   explanationTitle: 'O que significam estes critérios',
   explanation: [
