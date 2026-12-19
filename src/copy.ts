@@ -11,6 +11,9 @@ const decimal = (n: number) => String(n).replace('.', ',')
 
 const FIELD_SPOKEN = { foreground: 'primeiro plano', background: 'fundo' } satisfies Record<Field, string>
 
+/** "a cor do primeiro plano", "a cor de fundo". */
+const colourOf = (field: Field) => (field === 'foreground' ? `a cor do ${FIELD_SPOKEN[field]}` : `a cor de ${FIELD_SPOKEN[field]}`)
+
 const DIRECTION = { darker: 'Mais escura', lighter: 'Mais clara' } satisfies Record<Direction, string>
 
 const USE_NAME = { normal: 'Texto normal', large: 'Texto grande', graphic: 'Elemento gráfico' } satisfies Record<Use, string>
@@ -119,13 +122,16 @@ export const copy = {
     changeSpoken: (change: 'aplicada' | 'desfeita', hex: string, field: Field, summary: string) =>
       `Correção ${change}: ${hex} no ${FIELD_SPOKEN[field]}. ${summary}`,
     unreachable: (field: Field, minimum: number) =>
-      `Mudar a cor ${field === 'foreground' ? `do ${FIELD_SPOKEN[field]}` : `de ${FIELD_SPOKEN[field]}`} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
+      `Mudar ${colourOf(field)} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
     unreachableBoth: (minimum: number) => `Mudar só uma das cores não basta para chegar a ${decimal(minimum)}:1. Escolha outro Alvo.`,
     /** The offer in Alvo inalcançável: correct the other colour. */
-    offer: (field: Field) => `Corrigir a cor ${field === 'foreground' ? `do ${FIELD_SPOKEN[field]}` : `de ${FIELD_SPOKEN[field]}`}`,
+    offer: (field: Field) => `Corrigir ${colourOf(field)}`,
     /** Said when the Alvo or the colour that changes is chosen: "2 correções para texto normal, AA." */
     optionsFor: (count: number, alvo: Pick<Alvo, 'use' | 'level'>) =>
       `${count} ${count === 1 ? 'correção' : 'correções'} para ${USE_NAME[alvo.use].toLowerCase()}, ${alvo.level.toUpperCase()}.`,
+    /** Why, when the background changes under a transparent foreground: the foreground mixes with every background. */
+    unreachableAlphaBackground: (alpha: number) =>
+      `O primeiro plano tem transparência de ${Math.round(alpha * 100)}% e se mistura a qualquer fundo, então nenhum fundo chega lá.`,
     /** Why, when the foreground is transparent: the Correção keeps its opacity. */
     unreachableAlpha: (alpha: number) => `A Correção mantém a transparência de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
   },

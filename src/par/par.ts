@@ -23,7 +23,7 @@ export type ParEvent =
   /** Put back the pair from before the last Correção applied. */
   | { type: 'undo' }
   /** Choose the Alvo; it then stays until chosen again, whatever the pair. */
-  | { type: 'choose-alvo'; use: Use; level: Level }
+  | ({ type: 'choose-alvo' } & AlvoChoice)
   /** Choose which colour of the pair the Correção changes. */
   | { type: 'choose-changing'; field: Field }
 
@@ -37,8 +37,14 @@ export type ParChange = 'edit' | 'invert' | 'apply' | 'undo' | 'choose-alvo' | '
 
 export type Level = 'aa' | 'aaa'
 
+/** An Alvo as the person chooses it: an Uso and a level. */
+export type AlvoChoice = { use: Use; level: Level }
+
+/** One key per Alvo, shared by the link and the select: "normal-aaa". */
+export const alvoKey = ({ use, level }: AlvoChoice) => `${use}-${level}`
+
 /** The Alvos the person can choose, in the order the select lists them. */
-export const ALVO_CHOICES: ReadonlyArray<{ use: Use; level: Level }> = [
+export const ALVO_CHOICES: ReadonlyArray<AlvoChoice> = [
   { use: 'normal', level: 'aa' },
   { use: 'normal', level: 'aaa' },
   { use: 'large', level: 'aa' },
@@ -67,7 +73,7 @@ export type ParState = {
   /** What Desfazer restores, until the pair changes again; never in the link (OPEN-QUESTIONS 20). */
   undo: ParUndo | null
   /** The Alvo the person chose; null while the default follows the pair (OPEN-QUESTIONS 18). */
-  alvo: { use: Use; level: Level } | null
+  alvo: AlvoChoice | null
   /** The colour the Correção changes: the foreground unless the person chose the background. */
   changing: Field
 }
@@ -318,7 +324,7 @@ function defaultAlvo(uses: UseResult[]): Alvo {
 }
 
 /** The criterion of a chosen Alvo, from the same verdicts the result shows; null if that level does not exist for the Uso. */
-function chosenAlvo(uses: UseResult[], choice: { use: Use; level: Level }): Alvo | null {
+function chosenAlvo(uses: UseResult[], choice: AlvoChoice): Alvo | null {
   const row = uses.find((u) => u.use === choice.use)
   const verdict = row ? row[choice.level] : null
   return verdict ? { ...choice, criterion: { id: verdict.id, minimum: verdict.minimum } } : null

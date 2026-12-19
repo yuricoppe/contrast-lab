@@ -7,18 +7,19 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Rgb, Rgba } from './contrast/contrast.ts'
 import type { Direction } from './contrast/correction.ts'
 import { formatRatio } from './contrast/criteria.ts'
-import type { Use, Verdict } from './contrast/criteria.ts'
+import type { Verdict } from './contrast/criteria.ts'
 import { toHex, toHexWithAlpha } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
   ALVO_CHOICES,
+  alvoKey,
+  type AlvoChoice,
   parCorrection,
   parReducer,
   parResult,
   type ColourPair,
   type Field,
   type FieldError,
-  type Level,
   type ParCorrection,
   type ParResult,
   type ParState,
@@ -105,7 +106,7 @@ export function ParView() {
       {correction && (
         <CorrectionRegion
           correction={correction}
-          background={state.pair.background}
+          pair={{ foreground: state.judgedForeground, background: state.pair.background }}
           canUndo={state.undo !== null}
           onApply={(direction) => {
             focus.after('apply')
@@ -421,10 +422,21 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
   const [announced, setAnnounced] = useState('')
   useEffect(() => {
     if (text === null) return
+    // Emptied first, so the same sentence is said again when a new change leads to it
+    // (choosing the other colour and back gives the same words).
+    const clear = setTimeout(() => setAnnounced(''), 0)
     const timer = setTimeout(() => setAnnounced(text), ANNOUNCE_DELAY_MS)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(clear)
+      clearTimeout(timer)
+    }
   }, [state, text])
   return announced
+}
+
+/** The pair a swatch shows: the colour that changes in its place, the other colour as it is. */
+function swatchPair(field: Field, colour: Rgba, pair: { foreground: Rgba; background: Rgb }) {
+  return field === 'foreground' ? { foreground: colour, background: pair.background } : { foreground: pair.foreground, background: colour }
 }
 
 /** Alvo inalcançável: for the chosen colour, or for both when no offer exists. */
@@ -467,11 +479,12 @@ function useCorrectionFocus(state: ParState) {
 
 type CorrectionRegionProps = {
   correction: ParCorrection
-  background: Rgb
+  /** The pair as typed: the foreground with its alpha, over the background. */
+  pair: { foreground: Rgba; background: Rgb }
   canUndo: boolean
   onApply: (direction: Direction) => void
   onUndo: () => void
-  onChooseAlvo: (alvo: { use: Use; level: Level }) => void
+  onChooseAlvo: (alvo: AlvoChoice) => void
   onChooseChanging: (field: Field) => void
   onAcceptOffer: (field: Field) => void
   undoRef: React.RefObject<HTMLButtonElement | null>
@@ -484,10 +497,10 @@ type CorrectionRegionProps = {
  * below the result table, the colour that changes and the Alvo, then a message
  * or one card per Correção, nearest first, each with its apply button; after
  * applying, the confirmation and Desfazer beside the title. Choosing the Alvo
- * and the colour that changes comes in #29; here the region uses the defaults.
+ * and the colour that changes sit above the cards, as native controls.
  */
 function CorrectionRegion(props: CorrectionRegionProps) {
-  const { correction, background, canUndo, onApply, onUndo, onChooseAlvo, onChooseChanging, onAcceptOffer } = props
+  const { correction, pair, canUndo, onApply, onUndo, onChooseAlvo, onChooseChanging, onAcceptOffer } = props
   const { undoRef, applyRef, changingRef } = props
   const t = copy.correction
   const { before, alvo } = correction
@@ -537,15 +550,15 @@ function CorrectionRegion(props: CorrectionRegionProps) {
           <select
             id="par-alvo"
             className="par-view__select"
-            value={`${alvo.use}-${alvo.level}`}
+            value={alvoKey(alvo)}
             aria-describedby="par-alvo-criterion"
             onChange={(e) => {
-              const chosen = ALVO_CHOICES.find((a) => `${a.use}-${a.level}` === e.target.value)
+              const chosen = ALVO_CHOICES.find((a) => alvoKey(a) === e.target.value)
               if (chosen) onChooseAlvo(chosen)
             }}
           >
             {ALVO_CHOICES.map((a) => (
-              <option key={`${a.use}-${a.level}`} value={`${a.use}-${a.level}`}>
+              <option key={alvoKey(a)} value={alvoKey(a)}>
                 {t.alvoName(a)}
               </option>
             ))}
@@ -564,7 +577,9 @@ function CorrectionRegion(props: CorrectionRegionProps) {
       {correction.status === 'alvo-inalcancavel' && (
         <div className="par-view__correction-message">
           <p>{unreachableText(correction)}</p>
-          {correction.field === 'foreground' && before.colour.a < 1 && <p>{t.unreachableAlpha(before.colour.a)}</p>}
+          {pair.foreground.a < 1 && (
+            <p>{correction.field === 'foreground' ? t.unreachableAlpha(pair.foreground.a) : t.unreachableAlphaBackground(pair.foreground.a)}</p>
+          )}
           {correction.offer && (
             <button type="button" className="par-view__button par-view__correction-offer" onClick={() => onAcceptOffer(correction.offer!)}>
               {t.offer(correction.offer)}
@@ -579,14 +594,14 @@ function CorrectionRegion(props: CorrectionRegionProps) {
               <h3 className="par-view__correction-direction">{t.direction[option.direction]}</h3>
               <div className="par-view__correction-compare">
                 <div className="par-view__correction-side">
-                  <CorrectionSwatch foreground={before.colour} background={background} />
+                  <CorrectionSwatch {...swatchPair(correction.field, before.colour, pair)} />
                   <span>{t.before(toHexWithAlpha(before.colour), formatRatio(before.ratio))}</span>
                 </div>
                 <span aria-hidden="true" className="par-view__correction-arrow">
                   {t.arrow}
                 </span>
                 <div className="par-view__correction-side">
-                  <CorrectionSwatch foreground={option.colour} background={background} />
+                  <CorrectionSwatch {...swatchPair(correction.field, option.colour, pair)} />
                   <span>{t.after(toHexWithAlpha(option.colour), formatRatio(option.ratio))}</span>
                 </div>
               </div>

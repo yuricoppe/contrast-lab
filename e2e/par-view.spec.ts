@@ -69,6 +69,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         ['?fg=1F293733&bg=FFFFFF', 'A Correção mantém a transparência de 20%, e com ela nenhuma cor chega lá.'],
         ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a transparência de 70%'],
         ['?fg=000000&bg=808080&alvo=normal-aaa', 'Corrigir a cor de fundo'],
+        ['?fg=808080&bg=000000&alvo=normal-aaa&muda=bg', 'Corrigir a cor do primeiro plano'],
+        ['?fg=6B7280B3&bg=FFFFFF&muda=bg', 'O primeiro plano tem transparência de 70% e se mistura a qualquer fundo, então nenhum fundo chega lá.'],
         ['?fg=777777&bg=777777&alvo=normal-aaa', 'Mudar só uma das cores não basta para chegar a 7:1. Escolha outro Alvo.'],
       ] as const
       for (const width of [1280, 320]) {
@@ -435,12 +437,26 @@ test.describe('choosing the Alvo and the colour that changes', () => {
     await expect(region.getByRole('button', { name: /^Aplicar #[0-9A-F]{6}, mais clara, / })).toBeVisible()
   })
 
+  test('says the new state again when a choice leads back to the same words', async ({ page }) => {
+    await page.goto('/?fg=757575&bg=757575')
+    const region = correctionRegion(page)
+    await region.getByRole('radio', { name: 'Fundo' }).check()
+    await expect(live(page)).toHaveText('2 correções para texto normal, AA.')
+    await region.getByRole('radio', { name: 'Primeiro plano' }).check()
+    // Emptied at once, then the same sentence again.
+    await expect(live(page)).toHaveText('')
+    await expect(live(page)).toHaveText('2 correções para texto normal, AA.')
+  })
+
   test('a link with the Alvo and the colour that changes opens the same Correção', async ({ page }) => {
     await page.goto('/?fg=000000&bg=808080&alvo=normal-aaa&muda=bg')
     const region = correctionRegion(page)
     await expect(region.getByRole('radio', { name: 'Fundo' })).toBeChecked()
     await expect(region.getByRole('combobox', { name: 'Alvo' })).toHaveValue('normal-aaa')
     await expect(region.getByRole('button', { name: /^Aplicar / })).toHaveCount(1)
+    // The swatches show the pair as it would be: the same foreground, over the old and the new background.
+    await expect(region.getByRole('img', { name: '#000000 sobre #808080' })).toBeVisible()
+    await expect(region.getByRole('img', { name: /^#000000 sobre #(?!808080)[0-9A-F]{6}$/ })).toBeVisible()
   })
 })
 

@@ -2,7 +2,8 @@
    (generated). Exceptions: the person's own colours, inline in the pair
    sample; the widths at which the layout reflows (the 40rem breakpoint and the
    27rem container query, because custom properties cannot be used in media or
-   container queries, and the minimum widths of fields and Correção cards); and
+   container queries, and the minimum widths of fields, Correção cards and the
+   Alvo select's column); and
    the 1px of the standard visually-hidden pattern. */
 
 *,
