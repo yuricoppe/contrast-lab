@@ -3,13 +3,12 @@
  * (docs/ux/screens.md). It renders the state machine in src/par and sends it
  * events; it holds no logic of its own beyond the announcement delay.
  */
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Rgb } from './contrast/contrast.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
-  initialParState,
   parReducer,
   parResult,
   type ColourPair,
@@ -18,14 +17,21 @@ import {
   type ParResult,
   type ParState,
 } from './par/par.ts'
+import { linkSearch, parStateFromLink } from './par/link.ts'
 
 /** Wait this long after the last change before announcing (spec: ~0.5 s). */
 const ANNOUNCE_DELAY_MS = 500
+/** How long "Link copiado" stays next to the button (spec: a few seconds). */
+const COPY_MESSAGE_MS = 4000
 
 export function ParView() {
-  const [state, dispatch] = useReducer(parReducer, undefined, initialParState)
+  const [state, dispatch] = useReducer(parReducer, window.location.search, parStateFromLink)
   const result = parResult(state)
   const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
+  useLinkInAddressBar(state)
+  // The slot above the fields exists only if the page opened on the example or with the link notice;
+  // once there, it keeps its space so the fields never jump.
+  const [opening] = useState(() => ({ example: state.status === 'exemplo', notice: state.linkNotice }))
 
   const fieldProps = (field: Field) => ({
     field,
@@ -41,10 +47,18 @@ export function ParView() {
     <main className="par-view">
       <h1 className="par-view__title">{copy.appName}</h1>
 
-      {/* Hidden, not removed, so the fields do not jump at the first change. */}
-      <p className="par-view__example" data-hidden={state.status !== 'exemplo' || undefined}>
-        {copy.exampleLabel}
-      </p>
+      {/* One slot above the fields, as in layout A: the invalid-link notice or the example label.
+          Hidden, not removed, so the fields do not jump when it goes. */}
+      {opening.notice && (
+        <p className="par-view__notice" data-hidden={!state.linkNotice || undefined}>
+          {linkNoticeText(state)}
+        </p>
+      )}
+      {opening.example && (
+        <p className="par-view__example" data-hidden={state.status !== 'exemplo' || undefined}>
+          {copy.exampleLabel}
+        </p>
+      )}
 
       <div className="par-view__fields">
         <ColourField {...fieldProps('foreground')} />
@@ -55,9 +69,11 @@ export function ParView() {
         <ColourField {...fieldProps('background')} />
       </div>
 
-      {result ? (
-        <>
-          <Sample pair={state.pair} />
+      {result ? <Sample pair={state.pair} /> : <div className="par-view__sample par-view__sample--empty" aria-hidden="true" />}
+
+      {/* Layout A: the ratio (or why there is none) with Copiar link beside it. One CopyLink, so its message survives a change of state. */}
+      <div className="par-view__ratio-row">
+        {result ? (
           <div className="par-view__ratio">
             <p className="par-view__ratio-line">
               <span className="par-view__ratio-label">{copy.ratioLabel}</span>{' '}
@@ -69,14 +85,13 @@ export function ParView() {
               </p>
             )}
           </div>
-          <ResultTable result={result} />
-        </>
-      ) : (
-        <>
-          <div className="par-view__sample par-view__sample--empty" aria-hidden="true" />
+        ) : (
           <p className="par-view__no-result">{noResultMessage(state)}</p>
-        </>
-      )}
+        )}
+        <CopyLink href={shareHref(state)} disabled={!result} />
+      </div>
+
+      {result && <ResultTable result={result} />}
 
       <details className="par-view__explanation">
         <summary>{copy.explanationTitle}</summary>
@@ -94,13 +109,18 @@ export function ParView() {
 
 const COMPOSITED_ID = 'par-composited'
 
+function linkNoticeText(state: ParState): string {
+  return state.errors.foreground && state.errors.background ? copy.linkNotice.both : copy.linkNotice.one
+}
+
 function noResultMessage(state: ParState): string {
   return copy.noResult[state.noResultField ?? 'foreground']
 }
 
 /** What the live region says after a change: the result, or why there is none, and what moved. */
 function announcementFor(state: ParState, result: ParResult | null): string | null {
-  if (state.lastChange === null) return null
+  // Opened from a link with an unreadable value: say so on load (nothing else is said on load).
+  if (state.lastChange === null) return state.linkNotice ? `${linkNoticeText(state)} ${noResultMessage(state)}` : null
   if (!result) {
     // The reason is said too: on paste the focus stays in the field, so the error would never be read.
     const reasons = (['foreground', 'background'] as const).flatMap((f) => {
@@ -180,6 +200,96 @@ function ColourField({ field, text, colour, error, describedByExtra, onEdit, onL
       )}
     </div>
   )
+}
+
+/**
+ * Copies the current address. "Link copiado" (or the failure message) shows
+ * next to the button for a few seconds in its own polite live region; a
+ * repeated copy clears it first, so it is announced again.
+ */
+function CopyLink({ href, disabled }: { href: string; disabled: boolean }) {
+  // `forHref`: a message is about the link it copied; once the pair changes, it no longer shows.
+  const [message, setMessage] = useState<{
+    kind: 'copied' | 'failed' | null
+    shown: boolean
+    copyCount: number
+    forHref: string
+  }>({ kind: null, shown: false, copyCount: 0, forHref: '' })
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  // "Link copiado" goes after a few seconds; the failure stays (it is an instruction to act on).
+  useEffect(() => {
+    if (!message.shown || message.kind !== 'copied') return
+    const timer = setTimeout(() => setMessage((m) => ({ ...m, shown: false })), COPY_MESSAGE_MS)
+    return () => clearTimeout(timer)
+  }, [message.shown, message.kind, message.copyCount])
+
+  const onCopy = async () => {
+    // Emptied first, so the same words are announced again on a repeated copy.
+    setMessage((m) => ({ ...m, kind: null, shown: false }))
+    const copied = await navigator.clipboard.writeText(href).then(
+      () => true,
+      () => false,
+    )
+    if (!mounted.current) return
+    setMessage((m) => ({ kind: copied ? 'copied' : 'failed', shown: true, copyCount: m.copyCount + 1, forHref: href }))
+  }
+
+  const shown = message.shown && message.forHref === href
+  // The words stay while the text fades out; they change only on the next copy.
+  const words = message.kind === 'copied' ? copy.linkCopied : message.kind === 'failed' ? copy.copyFailed : null
+  return (
+    <div className="par-view__share">
+      <button type="button" className="par-view__button" disabled={disabled} onClick={onCopy}>
+        {copy.copyLink}
+      </button>
+      {/* The live region is always in the accessibility tree; only its inner text appears and fades. */}
+      <span className="par-view__share-live" aria-live="polite">
+        <span className="par-view__share-message" data-visible={shown || undefined}>
+          {words && (
+            <>
+              <span aria-hidden="true">{words.icon} </span>
+              {words.text}
+            </>
+          )}
+        </span>
+      </span>
+    </div>
+  )
+}
+
+/** The address to share: this page with only the pair (or with nothing, for the untouched example). */
+function shareHref(state: ParState): string {
+  const url = new URL(window.location.href)
+  url.search = linkSearch(state) ?? ''
+  url.hash = ''
+  return url.href
+}
+
+/**
+ * Keeps the address bar on the current pair, replacing the history entry (so
+ * Back does not step through each keystroke). The untouched example and a
+ * state with no result leave the address as it is.
+ */
+function useLinkInAddressBar(state: ParState) {
+  useEffect(() => {
+    const search = linkSearch(state)
+    if (search === null || search === window.location.search) return
+    // Only the search changes, on the URL as it is: never rebuilt from the path, which could make
+    // "//host" a cross-origin address and throw. A browser that refuses (or rate-limits) keeps the old address.
+    const url = new URL(window.location.href)
+    url.search = search
+    try {
+      window.history.replaceState(window.history.state, '', url)
+    } catch {
+      // The page keeps working; only the address bar lags behind.
+    }
+  }, [state])
 }
 
 function Sample({ pair }: { pair: ColourPair }) {

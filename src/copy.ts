@@ -11,6 +11,13 @@ const decimal = (n: number) => String(n).replace('.', ',')
 export const copy = {
   appName: 'Contrast Lab',
   exampleLabel: 'Exemplo: troque as cores para verificar as suas',
+  linkNotice: {
+    one: 'O link tinha um valor inválido. Corrija o campo marcado.',
+    both: 'O link tinha valores inválidos. Corrija os campos marcados.',
+  },
+  copyLink: 'Copiar link',
+  linkCopied: { icon: '✓', text: 'Link copiado' },
+  copyFailed: { icon: '✕', text: 'Não deu para copiar. Copie o endereço da barra do navegador.' },
 
   field: {
     foreground: { label: 'Cor do primeiro plano', picker: 'Escolher cor do primeiro plano' },
@@ -18,6 +25,7 @@ export const copy = {
   } satisfies Record<Field, { label: string; picker: string }>,
   hexHint: 'Hex, por exemplo #1F2937',
   fieldError: {
+    empty: 'Falta a cor. Use hex, por exemplo #1F2937.',
     'not-a-colour': 'Não é uma cor. Use hex, por exemplo #1F2937.',
     'transparent-background':
       'O fundo não pode ser transparente: o contraste depende do que está atrás dele. Informe a cor opaca que aparece por baixo.',

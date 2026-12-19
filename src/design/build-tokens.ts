@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { focusRing, layout, shape, space, themes, typography, type ColorTokens } from './tokens.ts'
+import { focusRing, layout, motion, shape, space, themes, typography, type ColorTokens } from './tokens.ts'
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 const px = (n: number) => `${n / 16}rem`
@@ -37,6 +37,7 @@ ${Object.entries(typography.size)
   --border-thin: ${shape.borderThin}px;
   --border-thick: ${shape.borderThick}px;
   --control-size: ${px(shape.controlSize)};
+  --motion-duration: ${motion.duration}ms;
   --focus-ring-width: ${focusRing.width}px;
   --focus-ring-offset: ${focusRing.offset}px;
 }

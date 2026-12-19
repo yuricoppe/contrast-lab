@@ -61,6 +61,20 @@ body {
   border-radius: var(--radius);
 }
 
+.par-view__notice {
+  margin: 0;
+
+  /* Keeps its space after the field is corrected, so nothing below it jumps. */
+  &[data-hidden] {
+    visibility: hidden;
+  }
+
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
 .par-view__fields {
   display: grid;
   /* minmax(0, …) lets the fields shrink below their content, or the row
@@ -166,13 +180,13 @@ body {
   margin-block-start: calc(var(--font-size-body) * var(--line-height-body) + var(--space-1));
 }
 
-.par-view__button:hover,
+.par-view__button:hover:not(:disabled),
 .par-view__swatch:hover {
   border-color: var(--color-text);
 }
 
 /* Pressed reads at 3:1 or more: a thick inset ring in the text colour. */
-.par-view__button:active,
+.par-view__button:active:not(:disabled),
 .par-view__swatch:active {
   box-shadow: inset 0 0 0 var(--border-thick) var(--color-text);
 }
@@ -232,6 +246,50 @@ body {
   font-size: var(--font-size-xxlarge);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
+}
+
+.par-view__ratio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  & > .par-view__no-result {
+    flex: 1 1 20rem;
+  }
+}
+
+.par-view__share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.par-view__button:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+  border-style: dashed;
+}
+
+/* The confirmation fades in and out; with reduced motion it just appears and goes. */
+.par-view__share-message {
+  font-weight: var(--font-weight-strong);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility var(--motion-duration);
+
+  &[data-visible] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .par-view__table {

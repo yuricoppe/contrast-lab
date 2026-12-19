@@ -69,5 +69,8 @@ export const layout = { contentMaxWidth: 1024 } as const
 /** Shapes, in px. Controls are 48 px tall: targets well above 24 px (principle 2). */
 export const shape = { radius: 4, borderThin: 1, borderThick: 2, controlSize: 48 } as const
 
+/** The one motion in the product (the copy confirmation), in ms; off with reduced motion. */
+export const motion = { duration: 200 } as const
+
 /** Focus indicator: solid outline, offset from the control. */
 export const focusRing = { width: 2, offset: 2 } as const
