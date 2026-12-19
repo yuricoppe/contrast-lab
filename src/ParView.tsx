@@ -3,12 +3,11 @@
  * (docs/ux/screens.md). It renders the state machine in src/par and sends it
  * events; it holds no logic of its own beyond the announcement delay.
  */
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Rgb, Rgba } from './contrast/contrast.ts'
-import { oklch } from './contrast/correction.ts'
 import { formatRatio } from './contrast/criteria.ts'
 import type { Verdict } from './contrast/criteria.ts'
-import { toHex } from './contrast/hex.ts'
+import { toHex, toHexWithAlpha } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
   parCorrection,
@@ -31,7 +30,8 @@ const COPY_MESSAGE_MS = 4000
 export function ParView() {
   const [state, dispatch] = useReducer(parReducer, window.location.search, parStateFromLink)
   const result = parResult(state)
-  const correction = parCorrection(state)
+  // The search walks up to a thousand lightnesses: run it when the pair changes, not on every render.
+  const correction = useMemo(() => parCorrection(state), [state])
   const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
   useLinkInAddressBar(state)
   // The slot above the fields exists only if the page opened on the example or with the link notice;
@@ -389,11 +389,6 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
   return announced
 }
 
-/** `#RRGGBB`, or `#RRGGBBAA` when transparent: how the person typed it, normalised. */
-function hexOf(colour: Rgba): string {
-  return colour.a < 1 ? toHex(colour) + Math.round(colour.a * 255).toString(16).padStart(2, '0').toUpperCase() : toHex(colour)
-}
-
 /**
  * The Correção region, variant A of prototype/correcao (docs/ux/screens.md):
  * below the result table, the colour that changes and the Alvo, then a message
@@ -422,7 +417,10 @@ function CorrectionRegion({ correction, background }: { correction: ParCorrectio
       </dl>
       {correction.status === 'passa-no-alvo' && <p className="par-view__correction-message">{t.passes}</p>}
       {correction.status === 'alvo-inalcancavel' && (
-        <p className="par-view__correction-message">{t.unreachable(correction.field, alvo.criterion.minimum)}</p>
+        <div className="par-view__correction-message">
+          <p>{t.unreachable(correction.field, alvo.criterion.minimum)}</p>
+          {before.colour.a < 1 && <p>{t.unreachableAlpha(before.colour.a)}</p>}
+        </div>
       )}
       {correction.options.length > 0 && (
         <ul className="par-view__correction-options">
@@ -430,20 +428,20 @@ function CorrectionRegion({ correction, background }: { correction: ParCorrectio
             <li key={option.direction} className="par-view__correction-card">
               <h3 className="par-view__correction-direction">{t.direction[option.direction]}</h3>
               <div className="par-view__correction-compare">
-                <figure>
-                  <CorrectionSwatch label={t.swatchBefore} foreground={before.colour} background={background} />
-                  <figcaption>{t.before(hexOf(before.colour), formatRatio(before.ratio))}</figcaption>
-                </figure>
+                <div className="par-view__correction-side">
+                  <CorrectionSwatch foreground={before.colour} background={background} />
+                  <span>{t.before(toHexWithAlpha(before.colour), formatRatio(before.ratio))}</span>
+                </div>
                 <span aria-hidden="true" className="par-view__correction-arrow">
-                  →
+                  {t.arrow}
                 </span>
-                <figure>
-                  <CorrectionSwatch label={t.swatchAfter} foreground={option.colour} background={background} />
-                  <figcaption>{t.after(hexOf(option.colour), formatRatio(option.ratio))}</figcaption>
-                </figure>
+                <div className="par-view__correction-side">
+                  <CorrectionSwatch foreground={option.colour} background={background} />
+                  <span>{t.after(toHexWithAlpha(option.colour), formatRatio(option.ratio))}</span>
+                </div>
               </div>
-              <p className="par-view__hint">{t.lightnessChange(before.lightness, oklch(option.colour).l)}</p>
-              {option.colour.a < 1 && <p className="par-view__hint">{t.keepsAlpha(Math.round(option.colour.a * 100))}</p>}
+              <p className="par-view__correction-change">{t.lightnessChange(option.lightness.before, option.lightness.after)}</p>
+              {option.colour.a < 1 && <p className="par-view__hint">{t.keepsAlpha(option.colour.a)}</p>}
             </li>
           ))}
         </ul>
@@ -453,12 +451,12 @@ function CorrectionRegion({ correction, background }: { correction: ParCorrectio
 }
 
 /** The person's colours, like the pair sample: inline by design (principle 4). */
-function CorrectionSwatch({ label, foreground, background }: { label: string; foreground: Rgba; background: Rgb }) {
+function CorrectionSwatch({ foreground, background }: { foreground: Rgba; background: Rgb }) {
   const { r, g, b, a } = foreground
   return (
     <span
       role="img"
-      aria-label={copy.correction.swatchName(label, hexOf(foreground), toHex(background))}
+      aria-label={copy.correction.swatchName(toHexWithAlpha(foreground), toHex(background))}
       className="par-view__correction-swatch"
       style={{ color: `rgb(${r} ${g} ${b} / ${a})`, backgroundColor: toHex(background) }}
     >

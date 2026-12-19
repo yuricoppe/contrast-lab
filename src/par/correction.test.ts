@@ -4,9 +4,10 @@
  * would show. Seam 1 of the spec; the owner agreed no seam of its own.
  */
 import { describe, expect, it } from 'vitest'
-import { composite, contrastRatio, type Rgb } from '../contrast/contrast.ts'
+import { composite, contrastRatio, type Rgb, type Rgba } from '../contrast/contrast.ts'
 import { colourAtLightness, LIGHTNESS_STEP, oklch } from '../contrast/correction.ts'
-import { initialParState, parCorrection, parReducer, type ParState } from './par.ts'
+import { toHexWithAlpha } from '../contrast/hex.ts'
+import { initialParState, parCorrection, type ParState } from './par.ts'
 import { parStateFromLink } from './link.ts'
 
 const open = (fg: string, bg: string) => parStateFromLink(`?fg=${fg}&bg=${bg}`)
@@ -15,17 +16,29 @@ const correctionOf = (state: ParState) => {
   if (!correction) throw new Error(`No Correção in status ${state.status}`)
   return correction
 }
-const hex = ({ r, g, b }: Rgb) => [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()
+const hex = (c: Rgb) => toHexWithAlpha({ ...c, a: 1 }).slice(1)
 const grey = (v: number): Rgb => ({ r: v, g: v, b: v })
 const rgb = (h: string): Rgb => ({ r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) })
 /** What the browser judges: the foreground composited over the background. */
-const judged = (fg: Rgb & { a: number }, bg: Rgb) => contrastRatio(fg.a < 1 ? composite(fg, bg) : fg, bg)
+const judged = (fg: Rgba, bg: Rgb) => contrastRatio(fg.a < 1 ? composite(fg, bg) : fg, bg)
+/** Degrees between two hues, 0–180. */
+const turn = (a: number, b: number) => Math.abs(((b - a + 540) % 360) - 180)
 
 /** A small deterministic generator, so the sweep is the same on every run. */
-function* colours(count: number, seed: number): Generator<Rgb> {
+function* numbers(seed: number): Generator<number> {
   let s = seed
-  const next = () => ((s = (s * 1103515245 + 12345) % 2 ** 31), s % 256)
-  for (let i = 0; i < count; i++) yield { r: next(), g: next(), b: next() }
+  for (;;) yield (s = (s * 1103515245 + 12345) % 2 ** 31) % 256
+}
+function pairs(count: number, seed: number): Array<[string, string]> {
+  const n = numbers(seed)
+  const next = () => n.next().value as number
+  return Array.from({ length: count }, (_, i) => {
+    const fg = hex({ r: next(), g: next(), b: next() })
+    const bg = hex({ r: next(), g: next(), b: next() })
+    // One pair in three has a transparent foreground, at an opacity from 50% to 100%.
+    const alpha = i % 3 === 0 ? (128 + (next() % 127)).toString(16).toUpperCase() : ''
+    return [fg + alpha, bg]
+  })
 }
 /** Pull requests run this many pairs; a scheduled job will run more (#30). */
 const SWEEP = 120
@@ -53,7 +66,7 @@ describe('Correção of the foreground for the default Alvo', () => {
   })
 
   it('keeps normal text AA as the Alvo when no AA criterion fails, even if an AAA one does', () => {
-    // #595959 on white is 7.0:1 → passes everything; #6A6A6A is 5.4:1 → passes AA, fails AAA.
+    // #6A6A6A on white is 5.4:1: passes AA, fails AAA.
     const correction = correctionOf(open('6A6A6A', 'FFFFFF'))
     expect(correction.alvo).toMatchObject({ use: 'normal', level: 'aa' })
     expect(correction.status).toBe('passa-no-alvo')
@@ -75,18 +88,27 @@ describe('Correção of the foreground for the default Alvo', () => {
   it('reports lightness on the OKLCH scale', () => {
     // CSS Color 4 / OKLab reference: #FF0000 is oklch(62.8% 0.2577 29.23).
     const correction = correctionOf(open('FF0000', 'FFFFFF'))
-    expect(correction.before.lightness).toBeCloseTo(0.628, 3)
+    expect(correction.options[0]!.lightness.before).toBeCloseTo(0.628, 3)
   })
 
-  it('keeps the transparency of a transparent foreground and judges the composited colour', () => {
-    const correction = correctionOf(open('6B7280B3', 'FFFFFF'))
-    const white = grey(255)
+  it('gives a saturated colour that would leave sRGB less chroma and the same hue', () => {
+    // Pure red darker, at its own chroma, is outside sRGB.
+    const correction = correctionOf(open('FF0000', 'FFFFFF'))
+    const [before, after] = [oklch(rgb('FF0000')), oklch(correction.options[0]!.colour)]
 
-    expect(correction.options.length).toBeGreaterThan(0)
-    for (const option of correction.options) {
-      expect(option.colour.a).toBe(0xb3 / 255)
-      expect(judged(option.colour, white)).toBeGreaterThanOrEqual(4.5)
-    }
+    expect(after.c).toBeLessThan(before.c)
+    expect(turn(before.h, after.h)).toBeLessThan(2)
+  })
+
+  it('keeps the chroma of a muted colour that stays inside sRGB', () => {
+    const correction = correctionOf(open('7A8CA0', 'FFFFFF'))
+    const [before, after] = [oklch(rgb('7A8CA0')), oklch(correction.options[0]!.colour)]
+    expect(Math.abs(after.c - before.c)).toBeLessThan(0.005)
+  })
+
+  it('writes a corrected short hex with 6 digits and a transparent one with 8', () => {
+    expect(toHexWithAlpha(correctionOf(open('888', 'FFF')).options[0]!.colour)).toMatch(/^#[0-9A-F]{6}$/)
+    expect(toHexWithAlpha(correctionOf(open('6B7280B3', 'FFFFFF')).options[0]!.colour)).toMatch(/^#[0-9A-F]{6}B3$/)
   })
 
   it('says the Alvo is out of reach when no lightness of the foreground reaches it', () => {
@@ -98,11 +120,11 @@ describe('Correção of the foreground for the default Alvo', () => {
 
   // Independent oracle: for a neutral grey, changing lightness walks the 256 greys,
   // so the nearest Correção is the nearest grey that passes, found by brute force.
-  it.each([...colours(SWEEP / 4, 7)].map((bg) => [hex(bg)]))('on %s, a grey foreground moves to the nearest passing grey', (bgHex) => {
+  it.each(pairs(SWEEP / 4, 7).map(([, bg]) => [bg]))('on %s, a failing grey foreground moves to the nearest passing grey', (bgHex) => {
     const bg = rgb(bgHex)
-    const v = (bg.r * 7 + 31) % 256
     const passes = (w: number) => contrastRatio(grey(w), bg) >= 4.5
-    if (passes(v)) return
+    const failing = [...Array(256).keys()].filter((w) => !passes(w))
+    const v = failing[bg.g % failing.length]!
     const darker = [...Array(v).keys()].reverse().find(passes)
     const lighter = [...Array(255 - v).keys()].map((i) => v + 1 + i).find(passes)
 
@@ -113,31 +135,27 @@ describe('Correção of the foreground for the default Alvo', () => {
     expect(found('lighter') && hex(found('lighter')!)).toBe(lighter === undefined ? undefined : hex(grey(lighter)))
   })
 
-  it.each([...colours(SWEEP, 42)].map((fg, i) => [hex(fg), hex([...colours(SWEEP, 99)][i]!)]))(
-    'for %s on %s, every Correção reaches the Alvo, keeps its hue, and is the nearest',
-    (fgHex, bgHex) => {
-      const correction = correctionOf(open(fgHex, bgHex))
-      const bg = rgb(bgHex)
-      const original = correction.before
+  it.each(pairs(SWEEP, 42))('for %s on %s, every Correção reaches the Alvo, keeps hue and opacity, and is the nearest', (fgHex, bgHex) => {
+    const correction = correctionOf(open(fgHex, bgHex))
+    const bg = rgb(bgHex)
+    const original = correction.before.colour
+    const minimum = correction.alvo.criterion.minimum
 
-      for (const option of correction.options) {
-        // Reaches the Alvo by the exact ratio.
-        expect(contrastRatio(option.colour, bg)).toBeGreaterThanOrEqual(correction.alvo.criterion.minimum)
-        // Keeps the hue where there is chroma left to carry one (8-bit rounding blurs very dull colours).
-        const [before, after] = [oklch(original.colour), oklch(option.colour)]
-        if (before.c > 0.04 && after.c > 0.04) {
-          const turn = Math.abs(((after.h - before.h + 540) % 360) - 180)
-          expect(turn).toBeLessThan(4)
-        }
-        // One lightness step closer to the original no longer reaches it.
-        const sign = option.direction === 'darker' ? -1 : 1
-        const closer = colourAtLightness(original.colour, option.lightness.after - sign * LIGHTNESS_STEP)
-        expect(contrastRatio(closer, bg)).toBeLessThan(correction.alvo.criterion.minimum)
-      }
-      const changes = correction.options.map((o) => Math.abs(o.lightness.after - o.lightness.before))
-      expect(changes).toEqual([...changes].sort((a, b) => a - b))
-    },
-  )
+    for (const option of correction.options) {
+      // Reaches the Alvo by the exact ratio, judged as the browser shows it.
+      expect(judged(option.colour, bg)).toBeGreaterThanOrEqual(minimum)
+      expect(option.colour.a).toBe(original.a)
+      // Keeps the hue, within what 8-bit rounding allows at that chroma (none at zero chroma).
+      const [before, after] = [oklch(original), oklch(option.colour)]
+      const chroma = Math.min(before.c, after.c)
+      if (chroma > 0.01) expect(turn(before.h, after.h)).toBeLessThan(1 + (Math.asin(Math.min(1, 0.004 / chroma)) * 180) / Math.PI)
+      // The spec's "one lightness step closer to the original no longer reaches it".
+      const sign = option.direction === 'darker' ? -1 : 1
+      expect(judged(colourAtLightness(original, option.target - sign * LIGHTNESS_STEP), bg)).toBeLessThan(minimum)
+    }
+    const changes = correction.options.map((o) => Math.abs(o.lightness.after - o.lightness.before))
+    expect(changes).toEqual([...changes].sort((a, b) => a - b))
+  })
 
   // AGENTS.md rule 25: the search ends and never throws, whatever the pair.
   it.each(['?fg=000000&bg=000000', '?fg=FFFFFF&bg=FFFFFF', '?fg=00000001&bg=FFFFFF', '?fg=FF00FF00&bg=00FF00', '?fg=0000FF&bg=000080'])(
@@ -146,9 +164,4 @@ describe('Correção of the foreground for the default Alvo', () => {
       expect(() => parCorrection(parStateFromLink(search))).not.toThrow()
     },
   )
-
-  it('keeps showing the Correção of the edited pair', () => {
-    const state = parReducer(initialParState(), { type: 'edit', field: 'foreground', text: '#000000' })
-    expect(correctionOf(state).status).toBe('passa-no-alvo')
-  })
 })

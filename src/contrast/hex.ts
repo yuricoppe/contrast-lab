@@ -24,6 +24,11 @@ export function toHex({ r, g, b }: Rgb): string {
 
 const FULL_HEX = /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i
 
+/** `#RRGGBB`, or `#RRGGBBAA` when the colour is transparent; upper case. */
+export function toHexWithAlpha(colour: Rgba): string {
+  return colour.a < 1 ? toHex(colour) + Math.round(colour.a * 255).toString(16).padStart(2, '0').toUpperCase() : toHex(colour)
+}
+
 /** True for a full 6- or 8-digit hex: a value someone typing has clearly finished, unlike "#1F2" on the way to "#1F2937". */
 export function isFullHex(input: string): boolean {
   return FULL_HEX.test(input.trim())

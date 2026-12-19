@@ -21,11 +21,13 @@ export type Correction = {
   colour: Rgba
   /** The exact ratio it reaches, judged as the browser shows it. */
   ratio: number
-  /** OKLCH lightness of the original, and the lightness the search set. */
+  /** OKLCH lightness of the original and of the corrected colour, after rounding to 8 bits. */
   lightness: { before: number; after: number }
+  /** The lightness the search set: the colour is `colourAtLightness(original, target)`. */
+  target: number
 }
 
-/** How far apart the lightnesses the search tries are. Smaller than any step between two 8-bit greys. */
+/** How far apart the lightnesses the search tries are: the spec's "one lightness step". Smaller than any step between two 8-bit greys. */
 export const LIGHTNESS_STEP = 0.001
 
 const linear = (c: number) => {
@@ -107,7 +109,7 @@ export function correctForeground(foreground: Rgba, background: Rgb, minimum: nu
       const colour = colourAtLightness(foreground, lightness)
       const ratio = judge(colour)
       if (ratio >= minimum) {
-        found.push({ direction, colour, ratio, lightness: { before: before.l, after: lightness } })
+        found.push({ direction, colour, ratio, lightness: { before: before.l, after: oklch(colour).l }, target: lightness })
         break
       }
     }

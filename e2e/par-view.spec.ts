@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
-const SAMPLE = '[role="img"][aria-label^="Amostra"], [role="img"][aria-label^="Antes:"], [role="img"][aria-label^="Depois:"]'
+const SAMPLE = '[role="img"][aria-label^="Amostra"], .par-view__correction-swatch'
 
 /**
  * Runs axe on the whole view. The pair sample and the Correção's before and
@@ -66,7 +66,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const states = [
         ['?fg=757575&bg=757575', 'Mais clara'],
         ['?fg=1F2937&bg=FFFFFF', 'O par já atinge o Alvo. Nenhuma correção necessária.'],
-        ['?fg=1F293733&bg=FFFFFF', 'Mudar a cor do primeiro plano não basta: nem a mais clara nem a mais escura chega a 4,5:1.'],
+        ['?fg=1F293733&bg=FFFFFF', 'A Correção mantém a transparência de 20%, e com ela nenhuma cor chega lá.'],
         ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a transparência de 70%'],
       ] as const
       for (const width of [1280, 320]) {
@@ -273,10 +273,26 @@ test.describe('the Correção', () => {
     const options = region.getByRole('listitem')
     await expect(options).toHaveCount(1)
     await expect(options.getByRole('heading', { name: 'Mais escura' })).toBeVisible()
+    // Only one direction exists: nothing is said about the other.
+    await expect(region).not.toContainText('Mais clara')
+    await expect(region).not.toContainText('Nenhuma correção')
     await expect(options).toContainText('Antes: #808080, 3,94:1')
     await expect(options).toContainText('Depois: #767676, 4,54:1')
     await expect(options).toContainText(/Luminosidade \d+,\d% → \d+,\d% \(−\d+,\d pontos?\)/)
-    await expect(page.getByRole('img', { name: 'Depois: #767676 sobre #FFFFFF' })).toBeVisible()
+    await expect(region.getByRole('img', { name: '#767676 sobre #FFFFFF' })).toBeVisible()
+  })
+
+  // The arrow between before and after only makes sense while they sit side by side.
+  test('shows the arrow only where before and after sit side by side', async ({ page }) => {
+    for (const width of [1280, 760, 560, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/?fg=757575&bg=757575')
+      for (const card of await correctionRegion(page).getByRole('listitem').all()) {
+        const [before, after] = await Promise.all([card.getByText('Antes:').boundingBox(), card.getByText('Depois:').boundingBox()])
+        const sideBySide = Math.abs(before!.y - after!.y) < 1
+        await expect(card.getByText('→', { exact: true }), `${width} px`).toBeVisible({ visible: sideBySide })
+      }
+    }
   })
 
   test('is not there while there is no result', async ({ page }) => {

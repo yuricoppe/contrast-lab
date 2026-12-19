@@ -11,7 +11,7 @@ export type Verdict = Criterion & { passes: boolean }
 export type UseResult = { use: Use; aa: Verdict; aaa: Verdict | null }
 
 /** Minimums from WCAG 2.2 1.4.3, 1.4.6 and 1.4.11. Graphic elements have no AAA level. */
-export const CRITERIA: ReadonlyArray<{ use: Use; aa: Criterion; aaa: Criterion | null }> = [
+const CRITERIA: ReadonlyArray<{ use: Use; aa: Criterion; aaa: Criterion | null }> = [
   { use: 'normal', aa: { id: '1.4.3', minimum: 4.5 }, aaa: { id: '1.4.6', minimum: 7 } },
   { use: 'large', aa: { id: '1.4.3', minimum: 3 }, aaa: { id: '1.4.6', minimum: 4.5 } },
   { use: 'graphic', aa: { id: '1.4.11', minimum: 3 }, aaa: null },

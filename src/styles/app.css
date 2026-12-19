@@ -1,7 +1,9 @@
 /* Every colour, size, spacing, weight and border comes from tokens.css
    (generated). Exceptions: the person's own colours, inline in the pair
-   sample; the 40rem breakpoint, because custom properties cannot be used in
-   media queries; and the 1px of the standard visually-hidden pattern. */
+   sample; the widths at which the layout reflows (the 40rem breakpoint and the
+   27rem container query, because custom properties cannot be used in media or
+   container queries, and the minimum widths of fields and Correção cards); and
+   the 1px of the standard visually-hidden pattern. */
 
 *,
 *::before,
@@ -374,10 +376,20 @@ body {
 
 .par-view__correction-message {
   margin: 0;
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-4);
   font-weight: var(--font-weight-strong);
   border: var(--border-thin) dashed var(--color-border);
   border-radius: var(--radius);
+}
+
+.par-view__correction-message p {
+  margin: 0;
+}
+
+.par-view__correction-message p + p {
+  font-weight: var(--font-weight-regular);
 }
 
 .par-view__correction-options {
@@ -390,6 +402,7 @@ body {
 }
 
 .par-view__correction-card {
+  container: correction-card / inline-size;
   display: grid;
   gap: var(--space-3);
   align-content: start;
@@ -404,21 +417,37 @@ body {
   font-size: var(--font-size-body);
 }
 
+/* Before and after sit side by side, with the arrow between them, only when
+   the card is wide enough for both; otherwise they stack and the arrow goes. */
 .par-view__correction-compare {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 
-.par-view__correction-compare figure {
+.par-view__correction-side {
   display: grid;
   gap: var(--space-1);
-  margin: 0;
 }
 
 .par-view__correction-arrow {
   font-size: var(--font-size-xlarge);
+}
+
+@container correction-card (max-width: 27rem) {
+  .par-view__correction-compare {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .par-view__correction-arrow {
+    display: none;
+  }
+}
+
+.par-view__correction-change {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 .par-view__correction-swatch {
@@ -434,11 +463,6 @@ body {
 /* Narrow screens: fields stack; the table becomes one block per Uso and each
    verdict carries its level, since the column headers are hidden. */
 @media (max-width: 40rem) {
-  /* Before and after stack here, so a sideways arrow would point at nothing. */
-  .par-view__correction-arrow {
-    display: none;
-  }
-
   .par-view__fields {
     grid-template-columns: 1fr;
   }
