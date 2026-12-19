@@ -80,6 +80,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     })
 
+    test('right after applying a Correção there are no accessibility violations, wide or narrow', async ({ page }) => {
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto('/')
+        await page.getByRole('button', { name: /^Aplicar #767676/ }).click()
+        await expect(correctionRegion(page).getByText('Correção aplicada')).toBeVisible()
+        // Measured once its 200 ms fade has ended: mid-fade the text is meant to be faint.
+        await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+        await expectNoAxeViolations(page)
+      }
+    })
+
     // 320 CSS px is WCAG 1.4.10's reflow width: a 1280 px window at 400% zoom,
     // so it also covers 200% zoom.
     test('at 320 px wide the Par view reflows and each verdict keeps its level', async ({ page }) => {
@@ -104,6 +117,8 @@ for (const width of [1280, 320]) {
     backgroundField(page),
     page.getByLabel('Escolher cor de fundo', { exact: true }),
     page.getByRole('button', { name: 'Copiar link' }),
+    // The Correção region, after the table (#28).
+    page.getByRole('button', { name: /^Aplicar #767676/ }),
     page.getByText('O que significam estes critérios'),
   ]
   for (const target of order) {
@@ -299,6 +314,80 @@ test.describe('the Correção', () => {
     await page.goto('/?fg=zzz&bg=FFFFFF')
     await expect(page.getByText('Sem resultado: corrija a cor do primeiro plano.')).toBeVisible()
     await expect(correctionRegion(page)).toHaveCount(0)
+  })
+})
+
+test.describe('applying a Correção', () => {
+  const live = (page: Page) => page.locator('main > [aria-live="polite"]')
+
+  test('from the keyboard: applies in the Exemplo, moves focus to Desfazer, and undoes back to the same Correção', async ({ page }) => {
+    await page.goto('/')
+    const historyLength = await page.evaluate(() => history.length)
+    const apply = page.getByRole('button', { name: 'Aplicar #767676, mais escura, 4,54:1', exact: true })
+    await expect(apply).toHaveText('Aplicar #767676')
+
+    await apply.focus()
+    await page.keyboard.press('Enter')
+    const undo = correctionRegion(page).getByRole('button', { name: 'Desfazer' })
+    await expect(undo).toBeFocused()
+    await expect(foregroundField(page)).toHaveValue('#767676')
+    await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeHidden()
+    await expect(correctionRegion(page)).toContainText('O par já atinge o Alvo.')
+    await expect(live(page)).toHaveText(/^Correção aplicada: #767676 no primeiro plano\. Razão 4,54 para 1\./)
+    await expect(page).toHaveURL(/\?fg=767676&bg=FFFFFF$/)
+    // The address is replaced, not pushed: Back does not undo.
+    expect(await page.evaluate(() => history.length)).toBe(historyLength)
+    // The region follows the table: Desfazer comes after Copiar link and before the explanation.
+    await page.keyboard.press('Tab')
+    await expect(page.getByText('O que significam estes critérios')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('button', { name: 'Copiar link' })).toBeFocused()
+
+    await undo.focus()
+    await page.keyboard.press('Enter')
+    await expect(apply).toBeFocused()
+    await expect(foregroundField(page)).toHaveValue('#808080')
+    await expect(undo).toHaveCount(0)
+    await expect(live(page)).toHaveText(/^Correção desfeita: #808080 no primeiro plano\. Razão 3,94 para 1\./)
+    await expect(page).toHaveURL(/\?fg=808080&bg=FFFFFF$/)
+  })
+
+  test('puts Desfazer away from the apply button, so a double click cannot apply and undo', async ({ page }) => {
+    await page.goto('/')
+    const applied = (await page.getByRole('button', { name: /^Aplicar #767676/ }).boundingBox())!
+    await page.getByRole('button', { name: /^Aplicar #767676/ }).dblclick()
+    await expect(foregroundField(page)).toHaveValue('#767676')
+    const undo = (await correctionRegion(page).getByRole('button', { name: 'Desfazer' }).boundingBox())!
+    const overlaps = undo.x < applied.x + applied.width && applied.x < undo.x + undo.width && undo.y < applied.y + applied.height && applied.y < undo.y + undo.height
+    expect(overlaps).toBe(false)
+  })
+
+  test('shows the confirmation without a transition when motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Aplicar #767676/ }).click()
+    const confirmation = correctionRegion(page).getByText('Correção aplicada')
+    await expect(confirmation).toBeVisible()
+    expect(await confirmation.evaluate((el) => getComputedStyle(el).transitionDuration.split(',').every((d) => parseFloat(d) === 0))).toBe(true)
+  })
+
+  test('offers Desfazer until the pair changes, not after a reload', async ({ page }) => {
+    await page.goto('/?fg=6B7280B3&bg=FFFFFF')
+    await correctionRegion(page).getByRole('button', { name: /^Aplicar / }).first().click()
+    await expect(foregroundField(page)).toHaveValue(/^#[0-9A-F]{6}B3$/)
+    const undo = correctionRegion(page).getByRole('button', { name: 'Desfazer' })
+    await expect(undo).toBeVisible()
+
+    await page.reload()
+    await expect(undo).toHaveCount(0)
+
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Aplicar #767676/ }).click()
+    await expect(undo).toBeVisible()
+    await foregroundField(page).fill('#757575')
+    await expect(undo).toHaveCount(0)
+    await expect(correctionRegion(page).getByText('Correção aplicada')).toBeHidden()
   })
 })
 

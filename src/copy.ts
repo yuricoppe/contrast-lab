@@ -9,6 +9,10 @@ import type { Alvo, Field, FieldError } from './par/par.ts'
 
 const decimal = (n: number) => String(n).replace('.', ',')
 
+const FIELD_SPOKEN = { foreground: 'primeiro plano', background: 'fundo' } satisfies Record<Field, string>
+
+const DIRECTION = { darker: 'Mais escura', lighter: 'Mais clara' } satisfies Record<Direction, string>
+
 const USE_NAME = { normal: 'Texto normal', large: 'Texto grande', graphic: 'Elemento gráfico' } satisfies Record<Use, string>
 
 export const copy = {
@@ -89,7 +93,7 @@ export const copy = {
     alvoLabel: 'Alvo',
     alvoName: ({ use, level }: Pick<Alvo, 'use' | 'level'>) => `${USE_NAME[use]}, ${level.toUpperCase()}`,
     alvoCriterion: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
-    direction: { darker: 'Mais escura', lighter: 'Mais clara' } satisfies Record<Direction, string>,
+    direction: DIRECTION,
     before: (hex: string, ratioText: string) => `Antes: ${hex}, ${ratioText}:1`,
     after: (hex: string, ratioText: string) => `Depois: ${hex}, ${ratioText}:1`,
     /** OKLCH lightness in percent, one decimal (OPEN-QUESTIONS 19). */
@@ -105,8 +109,17 @@ export const copy = {
     arrow: '→',
     swatchText: 'Aa',
     passes: 'O par já atinge o Alvo. Nenhuma correção necessária.',
+    apply: (hex: string) => `Aplicar ${hex}`,
+    /** Starts with the visible text, then says the direction and the ratio (OPEN-QUESTIONS 22). */
+    applyName: (hex: string, direction: Direction, ratioText: string) =>
+      `Aplicar ${hex}, ${DIRECTION[direction].toLowerCase()}, ${ratioText}:1`,
+    applied: { icon: '✓', text: 'Correção aplicada' },
+    undo: 'Desfazer',
+    /** "Correção aplicada: #767676 no primeiro plano. {summary}", and "desfeita" on undo. */
+    changeSpoken: (change: 'aplicada' | 'desfeita', hex: string, field: Field, summary: string) =>
+      `Correção ${change}: ${hex} no ${FIELD_SPOKEN[field]}. ${summary}`,
     unreachable: (field: Field, minimum: number) =>
-      `Mudar ${field === 'foreground' ? 'a cor do primeiro plano' : 'a cor de fundo'} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
+      `Mudar a cor ${field === 'foreground' ? `do ${FIELD_SPOKEN[field]}` : `de ${FIELD_SPOKEN[field]}`} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
     /** Why, when the foreground is transparent: the Correção keeps its opacity. */
     unreachableAlpha: (alpha: number) => `A Correção mantém a transparência de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
   },

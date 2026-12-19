@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { composite, contrastRatio, type Rgb, type Rgba } from '../contrast/contrast.ts'
 import { colourAtLightness, LIGHTNESS_STEP, oklch } from '../contrast/correction.ts'
 import { toHexWithAlpha } from '../contrast/hex.ts'
-import { initialParState, parCorrection, type ParState } from './par.ts'
-import { parStateFromLink } from './link.ts'
+import { initialParState, parCorrection, parReducer, parResult, type ParState } from './par.ts'
+import { linkSearch, parStateFromLink } from './link.ts'
 
 const open = (fg: string, bg: string) => parStateFromLink(`?fg=${fg}&bg=${bg}`)
 const correctionOf = (state: ParState) => {
@@ -164,4 +164,62 @@ describe('Correção of the foreground for the default Alvo', () => {
       expect(() => parCorrection(parStateFromLink(search))).not.toThrow()
     },
   )
+})
+
+describe('Applying a Correção and undoing it', () => {
+  const apply = (state: ParState, direction: 'darker' | 'lighter') => parReducer(state, { type: 'apply', direction })
+  const undo = (state: ParState) => parReducer(state, { type: 'undo' })
+  const edit = (state: ParState, text: string) => parReducer(state, { type: 'edit', field: 'foreground', text })
+
+  it('writes the Correção in the field, ends the Exemplo and puts the new pair in the link', () => {
+    const applied = apply(initialParState(), 'darker')
+
+    expect(applied.text.foreground).toBe('#767676')
+    expect(applied.status).toBe('pronto')
+    expect(parResult(applied)!.ratioText).toBe('4,54')
+    expect(linkSearch(applied)).toBe('?fg=767676&bg=FFFFFF')
+    expect(correctionOf(applied).status).toBe('passa-no-alvo')
+  })
+
+  it('undoes to the text, result and link from before, and offers the same Correção again', () => {
+    const typed = edit(open('1F2937', 'FFFFFF'), '777777')
+    const undone = undo(apply(typed, 'darker'))
+
+    expect(undone.text.foreground).toBe('777777')
+    expect(parResult(undone)!.ratioText).toBe(parResult(typed)!.ratioText)
+    expect(linkSearch(undone)).toBe(linkSearch(typed))
+    expect(correctionOf(undone).options.map((o) => o.direction)).toEqual(['darker'])
+    expect(undone.undo).toBeNull()
+  })
+
+  it('undoes from the Exemplo to its pair in the link, not to the bare example', () => {
+    const undone = undo(apply(initialParState(), 'darker'))
+    expect(undone.text.foreground).toBe('#808080')
+    expect(linkSearch(undone)).toBe('?fg=808080&bg=FFFFFF')
+  })
+
+  it('keeps the transparency in the field, as 8 digits', () => {
+    expect(apply(open('6B7280B3', 'FFFFFF'), 'darker').text.foreground).toMatch(/^#[0-9A-F]{6}B3$/)
+  })
+
+  it('offers Desfazer until the pair changes again, but not across leaving a field', () => {
+    const applied = apply(initialParState(), 'darker')
+
+    expect(applied.undo).not.toBeNull()
+    expect(parReducer(applied, { type: 'leave', field: 'foreground' }).undo).not.toBeNull()
+    expect(edit(applied, '#767677').undo).toBeNull()
+    expect(parReducer(applied, { type: 'invert' }).undo).toBeNull()
+  })
+
+  it('makes applying another Correção the one Desfazer restores', () => {
+    const first = apply(open('757575', '757575'), 'darker')
+    const second = apply(edit(first, '#757575'), 'lighter')
+    expect(undo(second).text.foreground).toBe('#757575')
+  })
+
+  it('changes nothing when there is no such Correção or nothing to undo', () => {
+    const passing = open('1F2937', 'FFFFFF')
+    expect(apply(passing, 'darker')).toBe(passing)
+    expect(undo(passing)).toBe(passing)
+  })
 })

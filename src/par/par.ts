@@ -3,9 +3,9 @@
  * state out. The interface only renders this state and sends events.
  */
 import { composite, type Rgb, type Rgba } from '../contrast/contrast.ts'
-import { correctForeground, type Correction } from '../contrast/correction.ts'
+import { correctForeground, type Correction, type Direction } from '../contrast/correction.ts'
 import { evaluatePair, formatRatio, type Criterion, type Use, type UseResult } from '../contrast/criteria.ts'
-import { isFullHex, readHex } from '../contrast/hex.ts'
+import { isFullHex, readHex, toHexWithAlpha } from '../contrast/hex.ts'
 
 export type Field = 'foreground' | 'background'
 
@@ -18,6 +18,10 @@ export type ParEvent =
   /** The person left the field ("sair do campo"). */
   | { type: 'leave'; field: Field }
   | { type: 'invert' }
+  /** Write the Correção in this direction into the colour that changes (flow F2). */
+  | { type: 'apply'; direction: Direction }
+  /** Put back the pair from before the last Correção applied. */
+  | { type: 'undo' }
 
 /** F1's states: Exemplo until the first change, then Pronto, Inválido or Fundo transparente. */
 export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
@@ -25,7 +29,7 @@ export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
 export type FieldError = 'empty' | 'not-a-colour' | 'transparent-background'
 
 /** The last change the person made, so the view can say what happened. */
-export type ParChange = 'edit' | 'invert'
+export type ParChange = 'edit' | 'invert' | 'apply' | 'undo'
 
 export type ParState = {
   status: ParStatus
@@ -45,6 +49,15 @@ export type ParState = {
   judgedForeground: Rgba
   /** The view was opened from a link with an unreadable value; shown while a field still shows an error. */
   linkNotice: boolean
+  /** What Desfazer restores, until the pair changes again; never in the link (OPEN-QUESTIONS 20). */
+  undo: ParUndo | null
+}
+
+export type ParUndo = {
+  /** The Correção applied, so focus can return to its button. */
+  direction: Direction
+  /** The view as it was before applying. */
+  previous: Settled
 }
 
 export type ParResult = {
@@ -72,18 +85,56 @@ export function initialParState(): ParState {
     pair: { foreground: { ...pair.foreground }, background: { ...pair.background } },
     judgedForeground: { ...pair.foreground, a: 1 },
     linkNotice: false,
+    undo: null,
   }
 }
 
 export function parReducer(state: ParState, event: ParEvent): ParState {
+  if (event.type === 'apply') return applyCorrection(state, event.direction)
+  if (event.type === 'undo') return undoCorrection(state)
   const next = reduce(state, event)
-  // The link notice stays while any field still shows an error.
-  return { ...next, linkNotice: state.linkNotice && (next.errors.foreground !== null || next.errors.background !== null) }
+  return {
+    ...next,
+    // The link notice stays while any field still shows an error.
+    linkNotice: state.linkNotice && (next.errors.foreground !== null || next.errors.background !== null),
+    // Desfazer lasts until the pair changes; leaving a field does not change it.
+    undo: event.type === 'leave' ? state.undo : null,
+  }
 }
 
-type Settled = Omit<ParState, 'linkNotice'>
+type Settled = Omit<ParState, 'linkNotice' | 'undo'>
 
-function reduce(state: ParState, event: ParEvent): Settled {
+function applyCorrection(state: ParState, direction: Direction): ParState {
+  const correction = parCorrection(state)
+  const option = correction?.options.find((o) => o.direction === direction)
+  if (!correction || !option) return state
+  const { field } = correction
+  // Desfazer restores the view as it is now; a Desfazer this one replaces is not kept, so undo never chains.
+  const { status, lastChange, text, committed, errors, noResultField, pair, judgedForeground } = state
+  const previous: Settled = { status, lastChange, text, committed, errors, noResultField, pair, judgedForeground }
+  const next = settle(
+    { ...state.text, [field]: toHexWithAlpha(option.colour) },
+    { ...state.committed, [field]: true },
+    state,
+    'apply',
+  )
+  return { ...next, linkNotice: state.linkNotice, undo: { direction, previous } }
+}
+
+function undoCorrection(state: ParState): ParState {
+  if (!state.undo) return state
+  const { previous } = state.undo
+  // Back to the pair from before, as a change: from the Exemplo it is now that pair, in the link.
+  return {
+    ...previous,
+    status: previous.status === 'exemplo' ? 'pronto' : previous.status,
+    lastChange: 'undo',
+    linkNotice: state.linkNotice,
+    undo: null,
+  }
+}
+
+function reduce(state: ParState, event: Exclude<ParEvent, { type: 'apply' | 'undo' }>): Settled {
   switch (event.type) {
     case 'edit': {
       // While typing, an error stays only on a field already showing one: it
