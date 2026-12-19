@@ -2,18 +2,36 @@ import { expect, test } from '@playwright/test'
 
 // The production build is served with the same headers as vercel.json (vite preview reads it).
 
-test('the site is served with the security-header baseline', async ({ request }) => {
-  const response = await request.get('/')
-  const headers = response.headers()
-  const csp = headers['content-security-policy'] ?? ''
+/** "default-src 'self'; frame-ancestors 'none'" → { 'default-src': ["'self'"], 'frame-ancestors': ["'none'"] } */
+function parseCsp(header: string): Record<string, string[]> {
+  return Object.fromEntries(
+    header
+      .split(';')
+      .map((d) => d.trim().split(/\s+/))
+      .filter(([name]) => name)
+      .map(([name, ...sources]) => [name!.toLowerCase(), sources]),
+  )
+}
 
-  for (const directive of ["default-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'"]) {
-    expect(csp).toContain(directive)
-  }
-  expect(csp).not.toContain('unsafe-inline')
-  expect(headers['x-content-type-options']).toBe('nosniff')
-  expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
-})
+// Sources that would reopen script or style injection, or load from anywhere.
+const TOO_WIDE = ['*', "'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", 'data:', 'blob:', 'http:', 'https:']
+
+for (const path of ['/', '/?fg=1F2937&bg=FFFFFF']) {
+  test(`${path} is served with the security-header baseline`, async ({ request }) => {
+    const headers = (await request.get(path)).headers()
+    const csp = parseCsp(headers['content-security-policy'] ?? '')
+
+    expect(csp['default-src']).toEqual(["'self'"])
+    expect(csp['frame-ancestors']).toEqual(["'none'"])
+    expect(csp['base-uri']).toEqual(["'self'"])
+    expect(csp['form-action']).toEqual(["'self'"])
+    for (const sources of Object.values(csp)) {
+      expect(sources.filter((s) => TOO_WIDE.includes(s.toLowerCase()))).toEqual([])
+    }
+    expect(headers['x-content-type-options']).toBe('nosniff')
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
+  })
+}
 
 test('the whole check runs without a single CSP violation', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
