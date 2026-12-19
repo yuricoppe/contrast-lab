@@ -353,6 +353,25 @@ test.describe('applying a Correção', () => {
     await expect(page).toHaveURL(/\?fg=808080&bg=FFFFFF$/)
   })
 
+  test('puts Desfazer away from the apply button, so a double click cannot apply and undo', async ({ page }) => {
+    await page.goto('/')
+    const applied = (await page.getByRole('button', { name: /^Aplicar #767676/ }).boundingBox())!
+    await page.getByRole('button', { name: /^Aplicar #767676/ }).dblclick()
+    await expect(foregroundField(page)).toHaveValue('#767676')
+    const undo = (await correctionRegion(page).getByRole('button', { name: 'Desfazer' }).boundingBox())!
+    const overlaps = undo.x < applied.x + applied.width && applied.x < undo.x + undo.width && undo.y < applied.y + applied.height && applied.y < undo.y + undo.height
+    expect(overlaps).toBe(false)
+  })
+
+  test('shows the confirmation without a transition when motion is reduced', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Aplicar #767676/ }).click()
+    const confirmation = correctionRegion(page).getByText('Correção aplicada')
+    await expect(confirmation).toBeVisible()
+    expect(await confirmation.evaluate((el) => getComputedStyle(el).transitionDuration.split(',').every((d) => parseFloat(d) === 0))).toBe(true)
+  })
+
   test('offers Desfazer until the pair changes, not after a reload', async ({ page }) => {
     await page.goto('/?fg=6B7280B3&bg=FFFFFF')
     await correctionRegion(page).getByRole('button', { name: /^Aplicar / }).first().click()
@@ -368,7 +387,7 @@ test.describe('applying a Correção', () => {
     await expect(undo).toBeVisible()
     await foregroundField(page).fill('#757575')
     await expect(undo).toHaveCount(0)
-    await expect(correctionRegion(page).getByText('Correção aplicada')).toHaveCount(0)
+    await expect(correctionRegion(page).getByText('Correção aplicada')).toBeHidden()
   })
 })
 

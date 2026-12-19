@@ -347,6 +347,7 @@ body {
 /* The Correção region (variant A of prototype/correcao): below the table,
    one card per option; two cards side by side, stacked when narrow. */
 .par-view__correction {
+  position: relative;
   display: grid;
   gap: var(--space-4);
   padding-block-start: var(--space-4);
@@ -360,20 +361,35 @@ body {
   gap: var(--space-2) var(--space-4);
 }
 
-/* Appears like "Link copiado": a 200 ms fade, none with reduced motion. */
+.par-view__correction-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-inline-start: auto;
+}
+
+/* With nothing to undo, the hidden confirmation takes no room in the title row. */
+.par-view__correction-status:not([data-active]) {
+  position: absolute;
+}
+
+/* Appears and goes in 200 ms, like "Link copiado"; no transition with reduced motion. */
 .par-view__correction-applied {
   margin: 0;
   font-weight: var(--font-weight-strong);
-  animation: par-view-appear var(--motion-duration) ease;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-duration) ease,
+    visibility var(--motion-duration);
+
+  &[data-visible] {
+    opacity: 1;
+    visibility: visible;
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes par-view-appear {
-  from {
-    opacity: 0;
+    transition: none;
   }
 }
 

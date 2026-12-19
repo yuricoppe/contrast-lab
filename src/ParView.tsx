@@ -164,7 +164,7 @@ function announcementFor(state: ParState, result: ParResult | null, correction: 
   if ((state.lastChange === 'apply' || state.lastChange === 'undo') && correction) {
     const { field } = correction
     const hex = field === 'foreground' ? toHexWithAlpha(state.judgedForeground) : toHex(state.pair.background)
-    return (state.lastChange === 'apply' ? copy.correction.appliedSpoken : copy.correction.undoneSpoken)(hex, field, summary)
+    return copy.correction.changeSpoken(state.lastChange === 'apply' ? 'aplicada' : 'desfeita', hex, field, summary)
   }
   return summary
 }
@@ -413,12 +413,6 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
 }
 
 /**
- * The Correção region, variant A of prototype/correcao (docs/ux/screens.md):
- * below the result table, the colour that changes and the Alvo, then a message
- * or one card per Correção, nearest first. Choosing them (#29) and applying (#28)
- * come later; here the region shows what the default Alvo asks for.
- */
-/**
  * Focus after applying and undoing (spec, Acessibilidade): the button pressed
  * goes away, so focus moves to Desfazer after applying, and back to the same
  * Correção's button after undoing. Set before the event, used after the render.
@@ -455,6 +449,13 @@ type CorrectionRegionProps = {
   applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => void
 }
 
+/**
+ * The Correção region, variant A of prototype/correcao (docs/ux/screens.md):
+ * below the result table, the colour that changes and the Alvo, then a message
+ * or one card per Correção, nearest first, each with its apply button; after
+ * applying, the confirmation and Desfazer beside the title. Choosing the Alvo
+ * and the colour that changes comes in #29; here the region uses the defaults.
+ */
 function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, undoRef, applyRef }: CorrectionRegionProps) {
   const t = copy.correction
   const { before, alvo } = correction
@@ -466,17 +467,19 @@ function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, un
         <h2 id="par-correction-title" className="par-view__correction-title">
           {t.title}
         </h2>
-        {canUndo && (
-          <>
-            <p className="par-view__correction-applied">
-              <span aria-hidden="true">{t.applied.icon} </span>
-              {t.applied.text}
-            </p>
+        {/* One group, so the confirmation and Desfazer move together: at the end of the title row, or on their own row. */}
+        <div className="par-view__correction-status" data-active={canUndo || undefined}>
+          {/* Always there, so it can fade out as well as in, like "Link copiado"; hidden, it leaves the accessibility tree. */}
+          <p className="par-view__correction-applied" data-visible={canUndo || undefined}>
+            <span aria-hidden="true">{t.applied.icon} </span>
+            {t.applied.text}
+          </p>
+          {canUndo && (
             <button type="button" ref={undoRef} className="par-view__button" onClick={onUndo}>
               {t.undo}
             </button>
-          </>
-        )}
+          )}
+        </div>
       </div>
       <dl className="par-view__correction-settings">
         <div>
