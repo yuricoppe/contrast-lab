@@ -62,6 +62,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 - **Deploy na Vercel** (2026-12-18): projeto `contrast-lab` no time "yuricoppe's projects", ligado ao repositório, com preview por pull request. Um push na `main` gera um deploy de produção que espera promoção (`autoAssignCustomDomains` desligado com o sim do dono). [#3](https://github.com/yuricoppe/contrast-lab/issues/3), [MAINTENANCE.md](./MAINTENANCE.md)
 
+- **Acesso público** (2026-12-19): o domínio de produção (`contrast-lab-two.vercel.app`) é aberto ao público; os previews e os endereços únicos de cada deploy, inclusive os deploys de produção que esperam promoção, continuam exigindo login na Vercel (proteção `prod_deployment_urls_and_all_previews`). Assim só o que foi promovido fica visível. [MAINTENANCE.md](./MAINTENANCE.md)
+
 ## Assumidas em nome do dono
 
 3. **Relatos de segurança recebem a primeira resposta em até 7 dias.** (2026-12-18)
@@ -93,4 +95,4 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 
 ## Em aberto
 
-- **Acesso público ao site.** A proteção da Vercel exige login em todos os endereços que não são domínio próprio, inclusive o de produção (`contrast-lab-two.vercel.app`). Antes do primeiro release: um domínio próprio ou outra configuração de proteção. Depende do dono (pode custar dinheiro). [#3](https://github.com/yuricoppe/contrast-lab/issues/3)
+Nada em aberto agora.

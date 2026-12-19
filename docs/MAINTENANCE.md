@@ -17,7 +17,7 @@ Configurado em 2026-12-18 ([#3](https://github.com/yuricoppe/contrast-lab/issues
 - **Produção só por promoção:** `autoAssignCustomDomains` desligado no projeto. Um push na `main` gera um deploy de produção que não recebe o domínio sozinho; o release promove esse deploy (`vercel promote`), sem refazer o build. Promover um preview refaria o build, por isso não é o caminho.
 - **Build:** `ENABLE_EXPERIMENTAL_COREPACK=1` (o pnpm vem de `packageManager`) e Node pela versão em `engines` (24.x), a mesma do `.nvmrc`.
 - **Cabeçalhos de segurança:** a política de segurança de conteúdo (estrita, sem nada inline), `nosniff` e `Referrer-Policy` ficam em `vercel.json`; o `vite preview` dos testes lê o mesmo arquivo. Um script, estilo ou conexão de terceiros novo precisa ampliar a política ali, de propósito. [#11](https://github.com/yuricoppe/contrast-lab/issues/11)
-- **Acesso:** a proteção da Vercel exige login nos endereços `*.vercel.app`, inclusive o de produção; ver "Em aberto" em [OPEN-QUESTIONS.md](./OPEN-QUESTIONS.md).
+- **Acesso:** o domínio de produção é público; os previews e os endereços únicos de cada deploy (inclusive os de produção que esperam promoção) exigem login na Vercel, pela proteção `prod_deployment_urls_and_all_previews`. Decidido pelo dono em 2026-12-19 ([OPEN-QUESTIONS.md](./OPEN-QUESTIONS.md)).
 
 ## Dados externos
 

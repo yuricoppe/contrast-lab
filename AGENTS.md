@@ -73,7 +73,7 @@ Contrast Lab is a web tool where designers and developers check each PAR DE CORE
 - Issue tracker: GitHub Issues at yuricoppe/contrast-lab
 - Design source: none (prototypes and specs)
 - Public contributions: yes
-- Deploy: Vercel project contrast-lab (team "yuricoppe's projects"), linked to this repository; a preview per pull request; a push to `main` builds a production deployment that waits to be promoted (`autoAssignCustomDomains` off), so production changes only by promoting a tested deployment. Previews and `*.vercel.app` addresses require Vercel login (Vercel Authentication). Build uses `ENABLE_EXPERIMENTAL_COREPACK=1` so pnpm comes from `packageManager`, and Node from `engines` (24.x).
+- Deploy: Vercel project contrast-lab (team "yuricoppe's projects"), linked to this repository; a preview per pull request; a push to `main` builds a production deployment that waits to be promoted (`autoAssignCustomDomains` off), so production changes only by promoting a tested deployment. The production domain (`contrast-lab-two.vercel.app`) is public; previews and per-deployment URLs, including production deployments awaiting promotion, require Vercel login (Vercel Authentication, `prod_deployment_urls_and_all_previews`). Build uses `ENABLE_EXPERIMENTAL_COREPACK=1` so pnpm comes from `packageManager`, and Node from `engines` (24.x).
 
 Commands (run the ones that cover what you changed):
 
