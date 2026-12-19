@@ -8,7 +8,16 @@ import type { Rgb } from './contrast/contrast.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex } from './contrast/hex.ts'
 import { copy } from './copy.ts'
-import { initialParState, parReducer, parResult, type ColourPair, type Field, type ParResult, type ParState } from './par/par.ts'
+import {
+  initialParState,
+  parReducer,
+  parResult,
+  type ColourPair,
+  type Field,
+  type FieldError,
+  type ParResult,
+  type ParState,
+} from './par/par.ts'
 
 /** Wait this long after the last change before announcing (spec: ~0.5 s). */
 const ANNOUNCE_DELAY_MS = 500
@@ -18,7 +27,14 @@ export function ParView() {
   const result = parResult(state)
   const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
 
-  const edit = (field: Field) => (text: string) => dispatch({ type: 'edit', field, text })
+  const fieldProps = (field: Field) => ({
+    field,
+    text: state.text[field],
+    colour: state.pair[field],
+    error: state.errors[field],
+    onEdit: (text: string, commit: boolean) => dispatch({ type: 'edit', field, text, commit }),
+    onLeave: () => dispatch({ type: 'commit', field }),
+  })
 
   return (
     <main className="par-view">
@@ -30,22 +46,32 @@ export function ParView() {
       </p>
 
       <div className="par-view__fields">
-        <ColourField field="foreground" text={state.text.foreground} colour={state.pair.foreground} onChange={edit('foreground')} />
+        <ColourField {...fieldProps('foreground')} />
         <button type="button" className="par-view__button par-view__invert" onClick={() => dispatch({ type: 'invert' })}>
           <span aria-hidden="true">{copy.invertIcon} </span>
           {copy.invert}
         </button>
-        <ColourField field="background" text={state.text.background} colour={state.pair.background} onChange={edit('background')} />
+        <ColourField {...fieldProps('background')} />
       </div>
 
-      <Sample pair={state.pair} />
-
-      <p className="par-view__ratio">
-        <span className="par-view__ratio-label">{copy.ratioLabel}</span>{' '}
-        <span className="par-view__ratio-value">{copy.ratioValue(result.ratioText)}</span>
-      </p>
-
-      <ResultTable result={result} />
+      {result ? (
+        <>
+          <Sample pair={state.pair} />
+          <div className="par-view__ratio">
+            <p className="par-view__ratio-line">
+              <span className="par-view__ratio-label">{copy.ratioLabel}</span>{' '}
+              <span className="par-view__ratio-value">{copy.ratioValue(result.ratioText)}</span>
+            </p>
+            {result.composited && <p className="par-view__hint">{copy.composited(toHex(result.composited))}</p>}
+          </div>
+          <ResultTable result={result} />
+        </>
+      ) : (
+        <>
+          <div className="par-view__sample par-view__sample--empty" aria-hidden="true" />
+          <p className="par-view__no-result">{copy.noResult[state.noResultField ?? 'foreground']}</p>
+        </>
+      )}
 
       <details className="par-view__explanation">
         <summary>{copy.explanationTitle}</summary>
@@ -61,8 +87,9 @@ export function ParView() {
   )
 }
 
-function announcementFor(state: ParState, result: ParResult): string | null {
+function announcementFor(state: ParState, result: ParResult | null): string | null {
   if (state.lastChange === null) return null
+  if (!result) return copy.noResult[state.noResultField ?? 'foreground']
   const summary = copy.summary(result.ratioText, result.passed, result.total)
   if (state.lastChange === 'invert') {
     return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
@@ -70,11 +97,19 @@ function announcementFor(state: ParState, result: ParResult): string | null {
   return summary
 }
 
-type ColourFieldProps = { field: Field; text: string; colour: Rgb; onChange: (text: string) => void }
+type ColourFieldProps = {
+  field: Field
+  text: string
+  colour: Rgb
+  error: FieldError | null
+  onEdit: (text: string, commit: boolean) => void
+  onLeave: () => void
+}
 
-function ColourField({ field, text, colour, onChange }: ColourFieldProps) {
+function ColourField({ field, text, colour, error, onEdit, onLeave }: ColourFieldProps) {
   const id = `par-${field}`
   const { label, picker } = copy.field[field]
+  const describedBy = error ? `${id}-hint ${id}-error` : `${id}-hint`
   return (
     <div className="par-view__field">
       <label htmlFor={id}>{label}</label>
@@ -83,8 +118,11 @@ function ColourField({ field, text, colour, onChange }: ColourFieldProps) {
           id={id}
           className="par-view__input"
           value={text}
-          onChange={(e) => onChange(e.target.value)}
-          aria-describedby={`${id}-hint`}
+          // A paste arrives whole, so its error shows at once (F1); typing waits for blur.
+          onChange={(e) => onEdit(e.target.value, (e.nativeEvent as InputEvent).inputType === 'insertFromPaste')}
+          onBlur={onLeave}
+          aria-invalid={error !== null}
+          aria-describedby={describedBy}
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
@@ -94,12 +132,18 @@ function ColourField({ field, text, colour, onChange }: ColourFieldProps) {
           className="par-view__swatch"
           aria-label={picker}
           value={toHex(colour).toLowerCase()}
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          onChange={(e) => onEdit(e.target.value.toUpperCase(), true)}
         />
       </div>
       <p id={`${id}-hint`} className="par-view__hint">
         {copy.hexHint}
       </p>
+      {error && (
+        <p id={`${id}-error`} className="par-view__error">
+          <span aria-hidden="true">{copy.errorIcon} </span>
+          {copy.fieldError[error]}
+        </p>
+      )}
     </div>
   )
 }

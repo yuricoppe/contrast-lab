@@ -110,6 +110,17 @@ body {
   cursor: pointer;
 }
 
+/* An invalid field: thicker border, and the message says what is accepted (icon and words, not colour). */
+.par-view__input[aria-invalid='true'] {
+  border-width: var(--border-thick);
+}
+
+.par-view__error {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
 .par-view__hint {
   margin: 0;
   font-size: var(--font-size-small);
@@ -153,6 +164,19 @@ body {
   border-radius: var(--radius);
 }
 
+.par-view__sample--empty {
+  min-block-size: calc(var(--control-size) * 2);
+  background: var(--color-surface);
+}
+
+.par-view__no-result {
+  margin: 0;
+  padding: var(--space-6);
+  font-weight: var(--font-weight-strong);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
 .par-view__sample-large {
   font-size: var(--font-size-xlarge);
 }
@@ -167,6 +191,11 @@ body {
 }
 
 .par-view__ratio {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.par-view__ratio-line {
   margin: 0;
   display: grid;
   gap: var(--space-1);
