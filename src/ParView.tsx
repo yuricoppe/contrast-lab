@@ -4,16 +4,20 @@
  * events; it holds no logic of its own beyond the announcement delay.
  */
 import { useEffect, useReducer, useRef, useState } from 'react'
-import type { Rgb } from './contrast/contrast.ts'
+import type { Rgb, Rgba } from './contrast/contrast.ts'
+import { oklch } from './contrast/correction.ts'
+import { formatRatio } from './contrast/criteria.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex } from './contrast/hex.ts'
 import { copy } from './copy.ts'
 import {
+  parCorrection,
   parReducer,
   parResult,
   type ColourPair,
   type Field,
   type FieldError,
+  type ParCorrection,
   type ParResult,
   type ParState,
 } from './par/par.ts'
@@ -27,6 +31,7 @@ const COPY_MESSAGE_MS = 4000
 export function ParView() {
   const [state, dispatch] = useReducer(parReducer, window.location.search, parStateFromLink)
   const result = parResult(state)
+  const correction = parCorrection(state)
   const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
   useLinkInAddressBar(state)
   // The slot above the fields exists only if the page opened on the example or with the link notice;
@@ -92,6 +97,8 @@ export function ParView() {
       </div>
 
       {result && <ResultTable result={result} />}
+
+      {correction && <CorrectionRegion correction={correction} background={state.pair.background} />}
 
       <details className="par-view__explanation">
         <summary>{copy.explanationTitle}</summary>
@@ -380,4 +387,82 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
     return () => clearTimeout(timer)
   }, [state, text])
   return announced
+}
+
+/** `#RRGGBB`, or `#RRGGBBAA` when transparent: how the person typed it, normalised. */
+function hexOf(colour: Rgba): string {
+  return colour.a < 1 ? toHex(colour) + Math.round(colour.a * 255).toString(16).padStart(2, '0').toUpperCase() : toHex(colour)
+}
+
+/**
+ * The Correção region, variant A of prototype/correcao (docs/ux/screens.md):
+ * below the result table, the colour that changes and the Alvo, then a message
+ * or one card per Correção, nearest first. Choosing them (#29) and applying (#28)
+ * come later; here the region shows what the default Alvo asks for.
+ */
+function CorrectionRegion({ correction, background }: { correction: ParCorrection; background: Rgb }) {
+  const t = copy.correction
+  const { before, alvo } = correction
+  return (
+    <section className="par-view__correction" aria-labelledby="par-correction-title">
+      <h2 id="par-correction-title" className="par-view__correction-title">
+        {t.title}
+      </h2>
+      <dl className="par-view__correction-settings">
+        <div>
+          <dt>{t.changingLabel}</dt>
+          <dd>{t.changing[correction.field]}</dd>
+        </div>
+        <div>
+          <dt>{t.alvoLabel}</dt>
+          <dd>
+            {t.alvoName(alvo)} <span className="par-view__hint">({t.alvoCriterion(alvo.criterion)})</span>
+          </dd>
+        </div>
+      </dl>
+      {correction.status === 'passa-no-alvo' && <p className="par-view__correction-message">{t.passes}</p>}
+      {correction.status === 'alvo-inalcancavel' && (
+        <p className="par-view__correction-message">{t.unreachable(correction.field, alvo.criterion.minimum)}</p>
+      )}
+      {correction.options.length > 0 && (
+        <ul className="par-view__correction-options">
+          {correction.options.map((option) => (
+            <li key={option.direction} className="par-view__correction-card">
+              <h3 className="par-view__correction-direction">{t.direction[option.direction]}</h3>
+              <div className="par-view__correction-compare">
+                <figure>
+                  <CorrectionSwatch label={t.swatchBefore} foreground={before.colour} background={background} />
+                  <figcaption>{t.before(hexOf(before.colour), formatRatio(before.ratio))}</figcaption>
+                </figure>
+                <span aria-hidden="true" className="par-view__correction-arrow">
+                  →
+                </span>
+                <figure>
+                  <CorrectionSwatch label={t.swatchAfter} foreground={option.colour} background={background} />
+                  <figcaption>{t.after(hexOf(option.colour), formatRatio(option.ratio))}</figcaption>
+                </figure>
+              </div>
+              <p className="par-view__hint">{t.lightnessChange(before.lightness, oklch(option.colour).l)}</p>
+              {option.colour.a < 1 && <p className="par-view__hint">{t.keepsAlpha(Math.round(option.colour.a * 100))}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** The person's colours, like the pair sample: inline by design (principle 4). */
+function CorrectionSwatch({ label, foreground, background }: { label: string; foreground: Rgba; background: Rgb }) {
+  const { r, g, b, a } = foreground
+  return (
+    <span
+      role="img"
+      aria-label={copy.correction.swatchName(label, hexOf(foreground), toHex(background))}
+      className="par-view__correction-swatch"
+      style={{ color: `rgb(${r} ${g} ${b} / ${a})`, backgroundColor: toHex(background) }}
+    >
+      <span aria-hidden="true">{copy.correction.swatchText}</span>
+    </span>
+  )
 }

@@ -3,7 +3,8 @@
  * state out. The interface only renders this state and sends events.
  */
 import { composite, type Rgb, type Rgba } from '../contrast/contrast.ts'
-import { evaluatePair, formatRatio, type UseResult } from '../contrast/criteria.ts'
+import { correctForeground, oklch, type Correction } from '../contrast/correction.ts'
+import { CRITERIA, evaluatePair, formatRatio, type Criterion, type Use, type UseResult } from '../contrast/criteria.ts'
 import { isFullHex, readHex } from '../contrast/hex.ts'
 
 export type Field = 'foreground' | 'background'
@@ -203,3 +204,43 @@ export function parResult(state: ParState): ParResult | null {
     composited: state.judgedForeground.a < 1 ? state.pair.foreground : null,
   }
 }
+
+/** GLOSSARY.md: Alvo, the Uso and level a Correção must reach. */
+export type Alvo = { use: Use; level: 'aa' | 'aaa'; criterion: Criterion }
+
+/** F2's states, derived from the pair and the Alvo (docs/ux/flows.md). */
+export type CorrectionStatus = 'passa-no-alvo' | 'com-correcao' | 'alvo-inalcancavel'
+
+export type ParCorrection = {
+  /** The colour that changes; the foreground until the person can choose (#29). */
+  field: Field
+  alvo: Alvo
+  status: CorrectionStatus
+  /** The colour as it is now, with its alpha, its exact ratio and its OKLCH lightness. */
+  before: { colour: Rgba; ratio: number; lightness: number }
+  /** Nearest first; empty unless status is com-correcao. */
+  options: Correction[]
+}
+
+/**
+ * The default Alvo: the AA criterion with the highest minimum that the pair
+ * fails, or normal text AA when no AA criterion fails (OPEN-QUESTIONS 18).
+ */
+function defaultAlvo(uses: UseResult[]): Alvo {
+  const failing = uses.filter((u) => !u.aa.passes).sort((x, y) => y.aa.minimum - x.aa.minimum)[0]
+  const use = failing?.use ?? 'normal'
+  const row = CRITERIA.find((c) => c.use === use) ?? CRITERIA[0]!
+  return { use, level: 'aa', criterion: row.aa }
+}
+
+/** The Correção the view shows; null when there is no result (Inválido, Fundo transparente). */
+export function parCorrection(state: ParState): ParCorrection | null {
+  if (state.status === 'invalido' || state.status === 'fundo-transparente') return null
+  const { ratio, uses } = evaluatePair(state.pair.foreground, state.pair.background)
+  const alvo = defaultAlvo(uses)
+  const before = { colour: state.judgedForeground, ratio, lightness: oklch(state.judgedForeground).l }
+  if (ratio >= alvo.criterion.minimum) return { field: 'foreground', alvo, status: 'passa-no-alvo', before, options: [] }
+  const options = correctForeground(state.judgedForeground, state.pair.background, alvo.criterion.minimum)
+  return { field: 'foreground', alvo, status: options.length > 0 ? 'com-correcao' : 'alvo-inalcancavel', before, options }
+}
+

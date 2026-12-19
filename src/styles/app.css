@@ -342,9 +342,103 @@ body {
   margin: var(--space-2) 0 0;
 }
 
+/* The Correção region (variant A of prototype/correcao): below the table,
+   one card per option; two cards side by side, stacked when narrow. */
+.par-view__correction {
+  display: grid;
+  gap: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-thin) solid var(--color-border);
+}
+
+.par-view__correction-title {
+  margin: 0;
+  font-size: var(--font-size-xlarge);
+  line-height: var(--line-height-heading);
+}
+
+.par-view__correction-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  margin: 0;
+}
+
+.par-view__correction-settings dt {
+  font-weight: var(--font-weight-strong);
+}
+
+.par-view__correction-settings dd {
+  margin: 0;
+}
+
+.par-view__correction-message {
+  margin: 0;
+  padding: var(--space-4);
+  font-weight: var(--font-weight-strong);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__correction-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.par-view__correction-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.par-view__correction-direction {
+  margin: 0;
+  font-size: var(--font-size-body);
+}
+
+.par-view__correction-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.par-view__correction-compare figure {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.par-view__correction-arrow {
+  font-size: var(--font-size-xlarge);
+}
+
+.par-view__correction-swatch {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  font-weight: var(--font-weight-bold);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
 /* Narrow screens: fields stack; the table becomes one block per Uso and each
    verdict carries its level, since the column headers are hidden. */
 @media (max-width: 40rem) {
+  /* Before and after stack here, so a sideways arrow would point at nothing. */
+  .par-view__correction-arrow {
+    display: none;
+  }
+
   .par-view__fields {
     grid-template-columns: 1fr;
   }

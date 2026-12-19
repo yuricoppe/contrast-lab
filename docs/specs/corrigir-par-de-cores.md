@@ -100,7 +100,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 | Seletor | rótulo "Alvo"; opções "Texto normal, AA", "Texto normal, AAA", "Texto grande, AA", "Texto grande, AAA", "Elemento gráfico, AA"; abaixo do seletor, o Critério e o mínimo do Alvo escolhido: "1.4.3, mínimo 4,5:1" (associado ao seletor) [#26, protótipo] |
 | Sentido de cada opção | "Mais escura", "Mais clara" |
 | Antes e depois | "Antes: #808080, 3,94:1" / "Depois: #767676, 4,54:1" |
-| Variação | "Luminosidade 60% → 57% (−3 pontos)" (L de OKLCH em porcentagem, inteiro) |
+| Variação | "Luminosidade 60,0% → 56,6% (−3,4 pontos)" (L de OKLCH em porcentagem, uma casa decimal; suposição 19) |
 | Transparência mantida | "Mantém a transparência de 50%" |
 | Botão de cada opção | "Aplicar #767676" (nome acessível: "Aplicar #767676, mais escura, 4,54:1") |
 | Passa no Alvo | "O par já atinge o Alvo. Nenhuma correção necessária." |
@@ -110,7 +110,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 | Botão | "Desfazer" |
 | Anúncios | ver Acessibilidade |
 
-Os exemplos de valor (60% → 57%) são ilustrativos; o teste afirma a relação, não o número.
+Os exemplos de valor (60,0% → 56,6%) são ilustrativos; o teste afirma a relação, não o número.
 
 ## Decisões de implementação
 

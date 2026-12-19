@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { linkSearch, parStateFromLink } from './link.ts'
-import { initialParState, parReducer, parResult, type Field, type ParEvent, type ParState } from './par.ts'
+import { initialParState, parCorrection, parReducer, parResult, type Field, type ParEvent, type ParState } from './par.ts'
 
 const run = (...events: ParEvent[]): ParState => events.reduce(parReducer, initialParState())
 const edit = (field: Field, text: string): ParEvent => ({ type: 'edit', field, text })
@@ -80,6 +80,7 @@ describe('Par link', () => {
     (search) => {
       const state = parStateFromLink(search)
       expect(() => parResult(state)).not.toThrow()
+      expect(() => parCorrection(state)).not.toThrow()
       expect(() => linkSearch(state)).not.toThrow()
     },
   )

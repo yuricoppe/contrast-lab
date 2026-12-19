@@ -3,8 +3,9 @@
  * one place so a second language does not mean rewriting screens). The words
  * come from the spec's microcopy table (docs/specs/verificar-par-de-cores.md).
  */
+import type { Direction } from './contrast/correction.ts'
 import type { Criterion, Use } from './contrast/criteria.ts'
-import type { Field, FieldError } from './par/par.ts'
+import type { Alvo, Field, FieldError } from './par/par.ts'
 
 const decimal = (n: number) => String(n).replace('.', ',')
 
@@ -77,6 +78,35 @@ export const copy = {
   invertedNoResult: (message: string) => `Cores invertidas. ${message}`,
   /** Said with the summary when the foreground was transparent. */
   compositedSpoken: (hex: string) => `Calculado com ${hex}.`,
+
+  /** The Correção region (docs/specs/corrigir-par-de-cores.md, variant A of prototype/correcao). */
+  correction: {
+    title: 'Correção',
+    changingLabel: 'Cor que muda',
+    changing: { foreground: 'Primeiro plano', background: 'Fundo' } satisfies Record<Field, string>,
+    alvoLabel: 'Alvo',
+    alvoName: ({ use, level }: Pick<Alvo, 'use' | 'level'>) =>
+      `${{ normal: 'Texto normal', large: 'Texto grande', graphic: 'Elemento gráfico' }[use]}, ${level.toUpperCase()}`,
+    alvoCriterion: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
+    direction: { darker: 'Mais escura', lighter: 'Mais clara' } satisfies Record<Direction, string>,
+    before: (hex: string, ratioText: string) => `Antes: ${hex}, ${ratioText}:1`,
+    after: (hex: string, ratioText: string) => `Depois: ${hex}, ${ratioText}:1`,
+    /** OKLCH lightness in percent, one decimal (OPEN-QUESTIONS 19). */
+    lightnessChange: (before: number, after: number) => {
+      const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',')
+      const delta = Math.round(after * 1000) / 10 - Math.round(before * 1000) / 10
+      const points = oneDecimal(Math.abs(delta))
+      return `Luminosidade ${oneDecimal(before * 100)}% → ${oneDecimal(after * 100)}% (${delta < 0 ? '−' : '+'}${points} ${points === '1,0' ? 'ponto' : 'pontos'})`
+    },
+    keepsAlpha: (percent: number) => `Mantém a transparência de ${percent}%`,
+    swatchName: (label: string, foreground: string, background: string) => `${label}: ${foreground} sobre ${background}`,
+    swatchBefore: 'Antes',
+    swatchAfter: 'Depois',
+    swatchText: 'Aa',
+    passes: 'O par já atinge o Alvo. Nenhuma correção necessária.',
+    unreachable: (field: Field, minimum: number) =>
+      `Mudar ${field === 'foreground' ? 'a cor do primeiro plano' : 'a cor de fundo'} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
+  },
 
   explanationTitle: 'O que significam estes critérios',
   explanation: [

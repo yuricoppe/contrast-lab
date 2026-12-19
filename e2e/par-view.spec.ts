@@ -2,12 +2,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
-const SAMPLE = '[role="img"][aria-label^="Amostra"]'
+const SAMPLE = '[role="img"][aria-label^="Amostra"], [role="img"][aria-label^="Antes:"], [role="img"][aria-label^="Depois:"]'
 
 /**
- * Runs axe on the whole view. The pair sample shows the person's own colours,
- * which may fail on purpose (the example does), so it is checked for every rule
- * except colour contrast (spec: Testes de UI).
+ * Runs axe on the whole view. The pair sample and the Correção's before and
+ * after swatches show the person's own colours, which may fail on purpose (the
+ * example does), so they are checked for every rule except colour contrast
+ * (specs: Testes de UI).
  */
 async function expectNoAxeViolations(page: Page) {
   const view = await new AxeBuilder({ page }).withTags(axeTags).exclude(SAMPLE).analyze()
@@ -22,6 +23,7 @@ const horizontalOverflow = (page: Page) =>
 
 const foregroundField = (page: Page) => page.getByRole('textbox', { name: 'Cor do primeiro plano', exact: true })
 const backgroundField = (page: Page) => page.getByRole('textbox', { name: 'Cor de fundo', exact: true })
+const correctionRegion = (page: Page) => page.getByRole('region', { name: 'Correção' })
 const resultRow = (page: Page, use: string) =>
   page.getByRole('table', { name: 'Resultado por uso' }).getByRole('row', { name: new RegExp(`^${use}`) })
 
@@ -57,6 +59,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await foregroundField(page).fill('#00000080')
       await expect(page.getByText('Calculado com a cor resultante sobre o fundo', { exact: false })).toBeVisible()
       await expectNoAxeViolations(page)
+    })
+
+    // One link per Correção state (docs/specs/corrigir-par-de-cores.md, matriz de estados).
+    test('each Correção state has no accessibility violations and fits at 320 px', async ({ page }) => {
+      const states = [
+        ['?fg=757575&bg=757575', 'Mais clara'],
+        ['?fg=1F2937&bg=FFFFFF', 'O par já atinge o Alvo. Nenhuma correção necessária.'],
+        ['?fg=1F293733&bg=FFFFFF', 'Mudar a cor do primeiro plano não basta: nem a mais clara nem a mais escura chega a 4,5:1.'],
+        ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a transparência de 70%'],
+      ] as const
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 })
+        for (const [search, shown] of states) {
+          await page.goto('/' + search)
+          await expect(correctionRegion(page).getByText(shown)).toBeVisible()
+          expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+          await expectNoAxeViolations(page)
+        }
+      }
     })
 
     // 320 CSS px is WCAG 1.4.10's reflow width: a 1280 px window at 400% zoom,
@@ -237,6 +258,32 @@ test('Enter in a field counts as leaving it', async ({ page }) => {
   await foregroundField(page).press('Enter')
   await expect(foregroundField(page)).toBeFocused()
   await expect(page.getByText('Não é uma cor. Use hex, por exemplo #1F2937.')).toBeVisible()
+})
+
+test.describe('the Correção', () => {
+  test('the example shows the nearest darker grey, before and after, and how much lightness changed', async ({ page }) => {
+    await page.goto('/')
+    const region = correctionRegion(page)
+    // Below the result table, as variant A draws it.
+    const tableBottom = (await page.getByRole('table', { name: 'Resultado por uso' }).boundingBox())!.y
+    expect((await region.boundingBox())!.y).toBeGreaterThan(tableBottom)
+
+    await expect(region).toContainText('Primeiro plano')
+    await expect(region).toContainText('Texto normal, AA (1.4.3, mínimo 4,5:1)')
+    const options = region.getByRole('listitem')
+    await expect(options).toHaveCount(1)
+    await expect(options.getByRole('heading', { name: 'Mais escura' })).toBeVisible()
+    await expect(options).toContainText('Antes: #808080, 3,94:1')
+    await expect(options).toContainText('Depois: #767676, 4,54:1')
+    await expect(options).toContainText(/Luminosidade \d+,\d% → \d+,\d% \(−\d+,\d pontos?\)/)
+    await expect(page.getByRole('img', { name: 'Depois: #767676 sobre #FFFFFF' })).toBeVisible()
+  })
+
+  test('is not there while there is no result', async ({ page }) => {
+    await page.goto('/?fg=zzz&bg=FFFFFF')
+    await expect(page.getByText('Sem resultado: corrija a cor do primeiro plano.')).toBeVisible()
+    await expect(correctionRegion(page)).toHaveCount(0)
+  })
 })
 
 test.describe('the link', () => {
