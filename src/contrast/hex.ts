@@ -1,7 +1,6 @@
-import type { Rgb } from './contrast.ts'
+import type { Rgb, Rgba } from './contrast.ts'
 
-/** An sRGB colour with opacity, `a` from 0 to 1. */
-export type Rgba = Rgb & { a: number }
+export type { Rgba }
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 
@@ -21,4 +20,11 @@ export function readHex(input: string): Rgba | null {
 /** `#RRGGBB`, upper case. */
 export function toHex({ r, g, b }: Rgb): string {
   return '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
+
+const FULL_HEX = /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i
+
+/** True for a full 6- or 8-digit hex: a value someone typing has clearly finished, unlike "#1F2" on the way to "#1F2937". */
+export function isFullHex(input: string): boolean {
+  return FULL_HEX.test(input.trim())
 }

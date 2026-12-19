@@ -110,6 +110,40 @@ body {
   cursor: pointer;
 }
 
+/* An invalid field: thicker border, and the message says what is accepted (icon and words, not colour). */
+.par-view__input[aria-invalid='true'] {
+  border-width: var(--border-thick);
+}
+
+.par-view__error {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+/* "No colour" over the native picker while its field has an error. */
+.par-view__swatch-wrap {
+  position: relative;
+  display: inline-flex;
+
+  &[data-empty]::after {
+    content: '';
+    position: absolute;
+    inset: var(--border-thin);
+    border-radius: var(--radius);
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - var(--border-thin)),
+        var(--color-text) calc(50% - var(--border-thin)),
+        var(--color-text) calc(50% + var(--border-thin)),
+        transparent calc(50% + var(--border-thin))
+      ),
+      var(--color-surface);
+  }
+}
+
 .par-view__hint {
   margin: 0;
   font-size: var(--font-size-small);
@@ -153,6 +187,19 @@ body {
   border-radius: var(--radius);
 }
 
+.par-view__sample--empty {
+  min-block-size: calc(var(--control-size) * 2);
+  background: var(--color-surface);
+}
+
+.par-view__no-result {
+  margin: 0;
+  padding: var(--space-6);
+  font-weight: var(--font-weight-strong);
+  border: var(--border-thin) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
 .par-view__sample-large {
   font-size: var(--font-size-xlarge);
 }
@@ -167,6 +214,11 @@ body {
 }
 
 .par-view__ratio {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.par-view__ratio-line {
   margin: 0;
   display: grid;
   gap: var(--space-1);

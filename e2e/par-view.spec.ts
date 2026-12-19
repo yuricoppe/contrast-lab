@@ -12,6 +12,7 @@ const SAMPLE = '[role="img"][aria-label^="Amostra"]'
 async function expectNoAxeViolations(page: Page) {
   const view = await new AxeBuilder({ page }).withTags(axeTags).exclude(SAMPLE).analyze()
   expect(view.violations).toEqual([])
+  if ((await page.locator(SAMPLE).count()) === 0) return // no result, no sample
   const sample = await new AxeBuilder({ page }).withTags(axeTags).include(SAMPLE).disableRules(['color-contrast']).analyze()
   expect(sample.violations).toEqual([])
 }
@@ -36,6 +37,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await foregroundField(page).fill('#1F2937')
       await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeHidden()
       await page.getByText('O que significam estes critérios').click()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the invalid and transparent-background states have no accessibility violations', async ({ page }) => {
+      await page.goto('/')
+      await foregroundField(page).fill('rgb(0,0,0)')
+      await foregroundField(page).blur()
+      await expect(page.getByText('Sem resultado: corrija a cor do primeiro plano.')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await foregroundField(page).fill('#000000')
+      await backgroundField(page).fill('#FFFFFF80')
+      await backgroundField(page).blur()
+      await expect(page.getByText('O fundo não pode ser transparente', { exact: false })).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await backgroundField(page).fill('#FFFFFF')
+      await foregroundField(page).fill('#00000080')
+      await expect(page.getByText('Calculado com a cor resultante sobre o fundo', { exact: false })).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
@@ -68,6 +88,8 @@ for (const width of [1280, 320]) {
     await page.keyboard.press('Tab')
     await expect(target).toBeFocused()
   }
+  // Only visiting the fields changes nothing: it is still the example.
+  await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeVisible()
 
   const explanation = page.getByText('Texto grande é a partir de 24 px', { exact: false })
   await expect(explanation).toBeHidden()
@@ -152,4 +174,63 @@ test('text grows with the user font size', async ({ page }) => {
 
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
   expect(await headingSize()).toBeGreaterThanOrEqual(normal * 1.9)
+})
+
+test('a value that is not a colour shows its error only once the field is left, then clears', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  const error = page.getByText('Não é uma cor. Use hex, por exemplo #1F2937.')
+  const table = page.getByRole('table', { name: 'Resultado por uso' })
+
+  await foregroundField(page).fill('rgb(0,0,0)')
+  await expect(error).toBeHidden()
+  await expect(table).toBeVisible()
+
+  await foregroundField(page).blur()
+  await expect(error).toBeVisible()
+  await expect(foregroundField(page)).toHaveAttribute('aria-invalid', 'true')
+  await expect(foregroundField(page)).toHaveAccessibleDescription(/Não é uma cor/)
+  await expect(table).toBeHidden()
+  await expect(page.getByText('Sem resultado: corrija a cor do primeiro plano.')).toBeVisible()
+  await page.clock.runFor(500)
+  await expect(page.locator('[aria-live="polite"]')).toHaveText(
+    'Sem resultado: corrija a cor do primeiro plano. Não é uma cor. Use hex, por exemplo #1F2937.',
+  )
+
+  await foregroundField(page).fill('#000000')
+  await expect(error).toBeHidden()
+  await expect(foregroundField(page)).toHaveAttribute('aria-invalid', 'false')
+  await expect(table).toBeVisible()
+})
+
+test('a pasted value that is not a colour shows its error at once, and a long one stays inside the field', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  await page.evaluate((text) => navigator.clipboard.writeText(text), 'x'.repeat(500))
+
+  await backgroundField(page).click()
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.press('ControlOrMeta+V')
+
+  await expect(backgroundField(page)).toBeFocused()
+  await expect(page.getByText('Não é uma cor. Use hex, por exemplo #1F2937.')).toBeVisible()
+  await expect(page.getByText('Sem resultado: corrija a cor de fundo.')).toBeVisible()
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  await expectNoAxeViolations(page)
+})
+
+test('a transparent foreground is judged as composited over the background', async ({ page }) => {
+  await page.goto('/')
+  await foregroundField(page).fill('#00000080')
+  await expect(page.getByText('Calculado com a cor resultante sobre o fundo: #7F7F7F')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Amostra: #7F7F7F sobre #FFFFFF' })).toBeVisible()
+})
+
+test('Enter in a field counts as leaving it', async ({ page }) => {
+  await page.goto('/')
+  await foregroundField(page).fill('rgb(0,0,0)')
+  await foregroundField(page).press('Enter')
+  await expect(foregroundField(page)).toBeFocused()
+  await expect(page.getByText('Não é uma cor. Use hex, por exemplo #1F2937.')).toBeVisible()
 })

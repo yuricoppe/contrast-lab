@@ -2,22 +2,26 @@
  * The Par view's state machine (flow F1 in docs/ux/flows.md). Pure: events in,
  * state out. The interface only renders this state and sends events.
  */
-import type { Rgb } from '../contrast/contrast.ts'
+import { composite, type Rgb } from '../contrast/contrast.ts'
 import { evaluatePair, formatRatio, type UseResult } from '../contrast/criteria.ts'
-import { readHex } from '../contrast/hex.ts'
+import { isFullHex, readHex, type Rgba } from '../contrast/hex.ts'
 
 export type Field = 'foreground' | 'background'
 
 /** GLOSSARY.md: Par de cores. */
 export type ColourPair = Record<Field, Rgb>
 
-export type ParEvent = { type: 'edit'; field: Field; text: string } | { type: 'invert' }
+export type ParEvent =
+  /** The field's text changed. `commit` when it arrived whole (pasted, or picked in the native picker). */
+  | { type: 'edit'; field: Field; text: string; commit?: boolean }
+  /** The person left the field ("sair do campo"). */
+  | { type: 'leave'; field: Field }
+  | { type: 'invert' }
 
-/**
- * F1's states built so far: Exemplo until the person changes anything, then
- * Pronto. Inválido and Fundo transparente arrive with #8.
- */
-export type ParStatus = 'exemplo' | 'pronto'
+/** F1's states: Exemplo until the first change, then Pronto, Inválido or Fundo transparente. */
+export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
+
+export type FieldError = 'not-a-colour' | 'transparent-background'
 
 /** The last change the person made, so the view can say what happened. */
 export type ParChange = 'edit' | 'invert'
@@ -28,8 +32,16 @@ export type ParState = {
   lastChange: ParChange | null
   /** What each field shows, exactly as typed. */
   text: Record<Field, string>
-  /** The pair the result is about: the last one both fields read as opaque colours. */
+  /** Whether a field's value is final (left or pasted), so its error may show. */
+  committed: Record<Field, boolean>
+  /** The error shown under each field, if any. */
+  errors: Record<Field, FieldError | null>
+  /** What the "Sem resultado" message points to, when there is no result. */
+  noResultField: Field | 'both' | null
+  /** The last pair both fields read as; it keeps the pickers on a real colour when there is no result. */
   pair: ColourPair
+  /** True when the typed foreground was transparent, so `pair.foreground` is it composited over the background. */
+  foregroundComposited: boolean
 }
 
 export type ParResult = {
@@ -37,6 +49,7 @@ export type ParResult = {
   uses: UseResult[]
   passed: number
   total: number
+  composited: Rgb | null
 }
 
 const EXAMPLE = {
@@ -50,46 +63,120 @@ export function initialParState(): ParState {
     status: 'exemplo',
     lastChange: null,
     text: { ...text },
+    committed: { foreground: false, background: false },
+    errors: { foreground: null, background: null },
+    noResultField: null,
     pair: { foreground: { ...pair.foreground }, background: { ...pair.background } },
+    foregroundComposited: false,
   }
 }
 
 export function parReducer(state: ParState, event: ParEvent): ParState {
   switch (event.type) {
-    case 'edit':
-      return changeText({ ...state.text, [event.field]: event.text }, state.pair, 'edit')
+    case 'edit': {
+      // While typing, an error stays only on a field already showing one: it
+      // can clear as soon as the value reads as a colour, but it does not change
+      // kind key by key (never "not a colour" to "transparent" mid-word).
+      const held = event.commit ? null : state.errors[event.field]
+      return settle(
+        { ...state.text, [event.field]: event.text },
+        { ...state.committed, [event.field]: event.commit === true || held !== null },
+        state,
+        'edit',
+        { [event.field]: held },
+      )
+    }
+    case 'leave': {
+      // Leaving re-reads the field without holding its error: a short hex like
+      // "#1F2" counts once the person is done with it.
+      if (state.committed[event.field] && state.errors[event.field] === null) return state
+      const left = settle(state.text, { ...state.committed, [event.field]: true }, state, state.lastChange ?? 'edit')
+      // Leaving a field whose value is fine changes nothing on screen: the
+      // example stays the example, and nothing is announced.
+      const nothingChanged = state.errors[event.field] === null && left.errors[event.field] === null
+      return nothingChanged ? { ...state, committed: left.committed } : left
+    }
     case 'invert':
-      // The kept pair swaps too, so the result never points the other way round from the fields.
-      return changeText(
+      // Inverting is a deliberate act: both values become final, so a moved
+      // value that is not a colour, or a transparent one now in the
+      // background, shows its error with its text.
+      return settle(
         { foreground: state.text.background, background: state.text.foreground },
-        { foreground: state.pair.background, background: state.pair.foreground },
+        { foreground: true, background: true },
+        // The kept pair swaps too, so the native pickers follow their text.
+        { ...state, pair: { foreground: state.pair.background, background: state.pair.foreground } },
         'invert',
       )
   }
 }
 
 /**
- * Keeps the text as typed and moves the pair only when both fields read as
- * opaque colours. Anything else leaves the previous pair (and so the previous
- * result) in place: #8 replaces this with the Inválido and Fundo transparente
- * states.
+ * Reads both fields and decides the state. A value still being typed (not
+ * final) that is not a usable colour leaves the previous result in place;
+ * a final one shows its error and removes the result.
  */
-function changeText(text: Record<Field, string>, previous: ColourPair, change: ParChange): ParState {
+function settle(
+  text: Record<Field, string>,
+  committed: Record<Field, boolean>,
+  previous: ParState,
+  change: ParChange,
+  held: Partial<Record<Field, FieldError | null>> = {},
+): ParState {
   const foreground = readHex(text.foreground)
   const background = readHex(text.background)
-  const opaque = foreground !== null && background !== null && foreground.a === 1 && background.a === 1
-  return {
-    status: 'pronto',
-    lastChange: change,
-    text,
-    pair: opaque ? { foreground: rgbOf(foreground), background: rgbOf(background) } : previous,
+  const found: Record<Field, FieldError | null> = {
+    foreground: committed.foreground && !foreground ? 'not-a-colour' : null,
+    background: committed.background ? backgroundError(background) : null,
   }
+  // A held error (a field being corrected) keeps its kind, and clears only
+  // once the value is a full 6- or 8-digit colour: "#1F2" on the way to
+  // "#1F2937" is not judged. Leaving the field (no held error) re-reads it.
+  const keep = (field: Field): FieldError | null => {
+    const heldError = held[field]
+    if (!heldError) return found[field]
+    if (found[field] !== null) return heldError
+    return isFullHex(text[field]) ? null : heldError
+  }
+  const errors: Record<Field, FieldError | null> = { foreground: keep('foreground'), background: keep('background') }
+  const base = { lastChange: change, text, committed, errors }
+
+  if (errors.foreground || errors.background) {
+    const invalid = errors.foreground === 'not-a-colour' || errors.background === 'not-a-colour'
+    return {
+      ...base,
+      status: invalid ? 'invalido' : 'fundo-transparente',
+      noResultField: errors.foreground && errors.background ? 'both' : errors.foreground ? 'foreground' : 'background',
+      pair: previous.pair,
+      foregroundComposited: previous.foregroundComposited,
+    }
+  }
+
+  if (foreground && background && background.a === 1) {
+    const judged = foreground.a < 1 ? composite(foreground, background) : rgbOf(foreground)
+    return {
+      ...base,
+      status: 'pronto',
+      noResultField: null,
+      pair: { foreground: judged, background: rgbOf(background) },
+      foregroundComposited: foreground.a < 1,
+    }
+  }
+
+  // Not yet a usable colour, still being typed: keep the previous result.
+  return { ...base, status: 'pronto', noResultField: null, pair: previous.pair, foregroundComposited: previous.foregroundComposited }
+}
+
+function backgroundError(background: Rgba | null): FieldError | null {
+  if (!background) return 'not-a-colour'
+  return background.a < 1 ? 'transparent-background' : null
 }
 
 /** Only the parsed channels go on: nothing typed reaches the page unparsed. */
 const rgbOf = ({ r, g, b }: Rgb): Rgb => ({ r, g, b })
 
-export function parResult(state: ParState): ParResult {
+/** Null when there is no result to show (Inválido, Fundo transparente). */
+export function parResult(state: ParState): ParResult | null {
+  if (state.status === 'invalido' || state.status === 'fundo-transparente') return null
   const { ratio, uses } = evaluatePair(state.pair.foreground, state.pair.background)
   const verdicts = uses.flatMap((u) => (u.aaa ? [u.aa, u.aaa] : [u.aa]))
   return {
@@ -97,5 +184,6 @@ export function parResult(state: ParState): ParResult {
     uses,
     passed: verdicts.filter((v) => v.passes).length,
     total: verdicts.length,
+    composited: state.foregroundComposited ? state.pair.foreground : null,
   }
 }
