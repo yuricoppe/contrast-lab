@@ -63,10 +63,15 @@ body {
 
 .par-view__notice {
   margin: 0;
+
+  /* Keeps its space after the field is corrected, so nothing below it jumps. */
+  &[data-hidden] {
+    visibility: hidden;
+  }
+
   padding: var(--space-3) var(--space-4);
-  font-weight: var(--font-weight-strong);
   background: var(--color-surface);
-  border: var(--border-thick) solid var(--color-text);
+  border: var(--border-thin) solid var(--color-border);
   border-radius: var(--radius);
 }
 
@@ -241,6 +246,18 @@ body {
   font-size: var(--font-size-xxlarge);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
+}
+
+.par-view__ratio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  & > .par-view__no-result {
+    flex: 1 1 20rem;
+  }
 }
 
 .par-view__share {

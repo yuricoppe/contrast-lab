@@ -2,9 +2,9 @@
  * The Par view's state machine (flow F1 in docs/ux/flows.md). Pure: events in,
  * state out. The interface only renders this state and sends events.
  */
-import { composite, type Rgb } from '../contrast/contrast.ts'
+import { composite, type Rgb, type Rgba } from '../contrast/contrast.ts'
 import { evaluatePair, formatRatio, type UseResult } from '../contrast/criteria.ts'
-import { isFullHex, readHex, type Rgba } from '../contrast/hex.ts'
+import { isFullHex, readHex } from '../contrast/hex.ts'
 
 export type Field = 'foreground' | 'background'
 
@@ -21,7 +21,7 @@ export type ParEvent =
 /** F1's states: Exemplo until the first change, then Pronto, Inválido or Fundo transparente. */
 export type ParStatus = 'exemplo' | 'pronto' | 'invalido' | 'fundo-transparente'
 
-export type FieldError = 'not-a-colour' | 'transparent-background'
+export type FieldError = 'empty' | 'not-a-colour' | 'transparent-background'
 
 /** The last change the person made, so the view can say what happened. */
 export type ParChange = 'edit' | 'invert'
@@ -40,9 +40,9 @@ export type ParState = {
   noResultField: Field | 'both' | null
   /** The last pair both fields read as; it keeps the pickers on a real colour when there is no result. */
   pair: ColourPair
-  /** True when the typed foreground was transparent, so `pair.foreground` is it composited over the background. */
-  foregroundComposited: boolean
-  /** The view was opened from a link with an unreadable value; shown until the marked field is corrected. */
+  /** The foreground as read, with its alpha: `pair.foreground` is this composited over the background when transparent. */
+  judgedForeground: Rgba
+  /** The view was opened from a link with an unreadable value; shown while a field still shows an error. */
   linkNotice: boolean
 }
 
@@ -69,19 +69,20 @@ export function initialParState(): ParState {
     errors: { foreground: null, background: null },
     noResultField: null,
     pair: { foreground: { ...pair.foreground }, background: { ...pair.background } },
-    foregroundComposited: false,
+    judgedForeground: { ...pair.foreground, a: 1 },
     linkNotice: false,
   }
 }
 
 export function parReducer(state: ParState, event: ParEvent): ParState {
   const next = reduce(state, event)
-  // The link notice stays while the marked field is still wrong.
-  const linkNotice = state.linkNotice && next.status === 'invalido'
-  return next.linkNotice === linkNotice ? next : { ...next, linkNotice }
+  // The link notice stays while any field still shows an error.
+  return { ...next, linkNotice: state.linkNotice && (next.errors.foreground !== null || next.errors.background !== null) }
 }
 
-function reduce(state: ParState, event: ParEvent): ParState {
+type Settled = Omit<ParState, 'linkNotice'>
+
+function reduce(state: ParState, event: ParEvent): Settled {
   switch (event.type) {
     case 'edit': {
       // While typing, an error stays only on a field already showing one: it
@@ -131,12 +132,12 @@ function settle(
   previous: ParState,
   change: ParChange,
   held: Partial<Record<Field, FieldError | null>> = {},
-): ParState {
+): Settled {
   const foreground = readHex(text.foreground)
   const background = readHex(text.background)
   const found: Record<Field, FieldError | null> = {
-    foreground: committed.foreground && !foreground ? 'not-a-colour' : null,
-    background: committed.background ? backgroundError(background) : null,
+    foreground: committed.foreground ? foregroundError(text.foreground, foreground) : null,
+    background: committed.background ? backgroundError(text.background, background) : null,
   }
   // A held error (a field being corrected) keeps its kind, and clears only
   // once the value is a full 6- or 8-digit colour: "#1F2" on the way to
@@ -148,16 +149,16 @@ function settle(
     return isFullHex(text[field]) ? null : heldError
   }
   const errors: Record<Field, FieldError | null> = { foreground: keep('foreground'), background: keep('background') }
-  const base = { lastChange: change, text, committed, errors, linkNotice: previous.linkNotice }
+  const base = { lastChange: change, text, committed, errors }
 
   if (errors.foreground || errors.background) {
-    const invalid = errors.foreground === 'not-a-colour' || errors.background === 'not-a-colour'
+    const invalid = [errors.foreground, errors.background].some((e) => e !== null && e !== 'transparent-background')
     return {
       ...base,
       status: invalid ? 'invalido' : 'fundo-transparente',
       noResultField: errors.foreground && errors.background ? 'both' : errors.foreground ? 'foreground' : 'background',
       pair: previous.pair,
-      foregroundComposited: previous.foregroundComposited,
+      judgedForeground: previous.judgedForeground,
     }
   }
 
@@ -168,16 +169,21 @@ function settle(
       status: 'pronto',
       noResultField: null,
       pair: { foreground: judged, background: rgbOf(background) },
-      foregroundComposited: foreground.a < 1,
+      judgedForeground: { ...rgbOf(foreground), a: foreground.a },
     }
   }
 
   // Not yet a usable colour, still being typed: keep the previous result.
-  return { ...base, status: 'pronto', noResultField: null, pair: previous.pair, foregroundComposited: previous.foregroundComposited }
+  return { ...base, status: 'pronto', noResultField: null, pair: previous.pair, judgedForeground: previous.judgedForeground }
 }
 
-function backgroundError(background: Rgba | null): FieldError | null {
-  if (!background) return 'not-a-colour'
+function foregroundError(text: string, foreground: Rgba | null): FieldError | null {
+  if (foreground) return null
+  return text.trim() === '' ? 'empty' : 'not-a-colour'
+}
+
+function backgroundError(text: string, background: Rgba | null): FieldError | null {
+  if (!background) return text.trim() === '' ? 'empty' : 'not-a-colour'
   return background.a < 1 ? 'transparent-background' : null
 }
 
@@ -194,6 +200,6 @@ export function parResult(state: ParState): ParResult | null {
     uses,
     passed: verdicts.filter((v) => v.passes).length,
     total: verdicts.length,
-    composited: state.foregroundComposited ? state.pair.foreground : null,
+    composited: state.judgedForeground.a < 1 ? state.pair.foreground : null,
   }
 }

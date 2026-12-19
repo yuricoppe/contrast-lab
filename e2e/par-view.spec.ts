@@ -237,14 +237,19 @@ test('Enter in a field counts as leaving it', async ({ page }) => {
 })
 
 test.describe('the link', () => {
-  test('opens the pair it carries, and reloading keeps it', async ({ page }) => {
-    await page.goto('/?fg=1F2937&bg=F2E8CF&utm_source=newsletter')
-    await expect(foregroundField(page)).toHaveValue('1F2937')
+  test('opens the pair it carries', async ({ page }) => {
+    await page.goto('/?fg=1f2937&bg=F2E8CF&utm_source=newsletter')
+    await expect(foregroundField(page)).toHaveValue('#1F2937')
     await expect(page.getByRole('img', { name: 'Amostra: #1F2937 sobre #F2E8CF' })).toBeVisible()
     await expect(page.getByText('Exemplo: troque as cores para verificar as suas')).toBeHidden()
+  })
 
+  test('keeps a typed pair across a reload', async ({ page }) => {
+    await page.goto('/')
+    await foregroundField(page).fill('#3A5A40')
+    await backgroundField(page).fill('#F2E8CF')
     await page.reload()
-    await expect(page.getByRole('img', { name: 'Amostra: #1F2937 sobre #F2E8CF' })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Amostra: #3A5A40 sobre #F2E8CF' })).toBeVisible()
   })
 
   test('follows each valid pair in place, so Back does not step through keystrokes', async ({ page }) => {
@@ -255,6 +260,12 @@ test.describe('the link', () => {
     }
     await expect(page).toHaveURL(/\?fg=1F2937&bg=FFFFFF$/)
     expect(await page.evaluate(() => history.length)).toBe(before)
+  })
+
+  test('missing both colours says so in the plural, with each field marked as missing', async ({ page }) => {
+    await page.goto('/?fg=&bg=')
+    await expect(page.getByText('O link tinha valores inválidos. Corrija os campos marcados.')).toBeVisible()
+    await expect(page.getByText('Falta a cor. Use hex, por exemplo #1F2937.')).toHaveCount(2)
   })
 
   test('with an unreadable value opens with the field marked and says so', async ({ page }) => {
@@ -270,21 +281,39 @@ test.describe('the link', () => {
 })
 
 test.describe('Copiar link', () => {
-  test('copies the address and confirms, again on every copy', async ({ page, context }) => {
+  test('copies the link of the pair and confirms for a few seconds, again on every copy', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.clock.install()
     await page.goto('/?fg=1F2937&bg=FFFFFF')
     const button = page.getByRole('button', { name: 'Copiar link' })
+    const region = page.locator('.par-view__share [aria-live="polite"]')
+    const confirmation = page.locator('.par-view__share-message')
 
     await button.click()
-    await expect(page.getByText('Link copiado')).toBeVisible()
+    await expect(region).toContainText('Link copiado')
+    await expect(confirmation).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
     await expectNoAxeViolations(page)
 
+    await page.clock.runFor(4500)
+    await expect(confirmation).toBeHidden()
+
     await button.click()
-    await expect(page.getByText('Link copiado')).toBeVisible()
+    await expect(confirmation).toBeVisible()
   })
 
-  test('says what to do when the browser refuses the clipboard', async ({ page }) => {
+  test('on the untouched example copies the bare address, not what the link carried', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.goto('/?utm_source=newsletter')
+    await page.getByRole('button', { name: 'Copiar link' }).click()
+    await expect(page.getByText('Link copiado')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/', page.url()).href)
+  })
+
+  test('says what to do when the browser refuses the clipboard, and keeps saying it', async ({ page }) => {
+    // No fade (it runs on the real clock), so "still visible" is checked on the spot.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.clock.install()
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
         value: { writeText: () => Promise.reject(new Error('denied')) },
@@ -292,7 +321,18 @@ test.describe('Copiar link', () => {
     })
     await page.goto('/')
     await page.getByRole('button', { name: 'Copiar link' }).click()
-    await expect(page.getByText('Não deu para copiar. Copie o endereço da barra do navegador.')).toBeVisible()
+    const failure = page.getByText('Não deu para copiar. Copie o endereço da barra do navegador.')
+    await expect(failure).toBeVisible()
+    await page.clock.runFor(10_000)
+    await expect(failure).toBeVisible()
+  })
+
+  // A live region that appears together with its text is often not read; this one is always there.
+  test('has its live region in place before anything is copied', async ({ page }) => {
+    await page.goto('/')
+    const region = page.locator('.par-view__share [aria-live="polite"]')
+    await expect(region).toBeAttached()
+    expect(await region.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible')
   })
 
   test('is disabled while there is no valid pair', async ({ page }) => {
