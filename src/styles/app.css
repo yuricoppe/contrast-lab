@@ -195,7 +195,8 @@ body {
   color: var(--color-text-muted);
 }
 
-.par-view__level {
+.par-view__level,
+.par-view__narrow-only {
   display: none;
 }
 
@@ -242,7 +243,12 @@ body {
     border: 0;
   }
 
-  .par-view__level {
+  .par-view__level,
+  .par-view__narrow-only {
     display: inline;
+  }
+
+  .par-view__wide-only {
+    display: none;
   }
 }

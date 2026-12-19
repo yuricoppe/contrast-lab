@@ -147,7 +147,8 @@ function VerdictCell({ level, verdict }: { level: string; verdict: Verdict | nul
     return (
       <>
         {prefix}
-        {copy.notApplicable}
+        <span className="par-view__wide-only">{copy.notApplicable}</span>
+        <span className="par-view__narrow-only">{copy.notApplicableAfterLevel}</span>
       </>
     )
   }

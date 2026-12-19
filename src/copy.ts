@@ -36,6 +36,8 @@ export const copy = {
   fails: 'Falha',
   verdictDetail: (c: Criterion) => `${c.id}, mínimo ${decimal(c.minimum)}:1`,
   notApplicable: 'Não se aplica',
+  /** After the level prefix on narrow screens: "AAA: não se aplica". */
+  notApplicableAfterLevel: 'não se aplica',
 
   summary: (ratioText: string, passed: number, total: number) =>
     `Razão ${ratioText} para 1. Passa em ${passed} de ${total} critérios.`,

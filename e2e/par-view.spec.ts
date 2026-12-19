@@ -46,6 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/')
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
       await expect(resultRow(page, 'Texto normal').getByText('AA: ', { exact: false }).first()).toBeVisible()
+      await expect(resultRow(page, 'Elemento gráfico')).toContainText('AAA: não se aplica')
       await expectNoAxeViolations(page)
     })
   })
