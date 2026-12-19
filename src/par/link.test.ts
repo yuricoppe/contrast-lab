@@ -81,6 +81,9 @@ describe('Par link', () => {
       const state = parStateFromLink(search)
       expect(() => parResult(state)).not.toThrow()
       expect(() => parCorrection(state)).not.toThrow()
+      for (const direction of ['darker', 'lighter'] as const) {
+        expect(() => parReducer(parReducer(state, { type: 'apply', direction }), { type: 'undo' })).not.toThrow()
+      }
       expect(() => linkSearch(state)).not.toThrow()
     },
   )

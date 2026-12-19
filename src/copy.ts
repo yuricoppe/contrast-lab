@@ -9,6 +9,8 @@ import type { Alvo, Field, FieldError } from './par/par.ts'
 
 const decimal = (n: number) => String(n).replace('.', ',')
 
+const FIELD_SPOKEN = { foreground: 'primeiro plano', background: 'fundo' } satisfies Record<Field, string>
+
 const USE_NAME = { normal: 'Texto normal', large: 'Texto grande', graphic: 'Elemento gráfico' } satisfies Record<Use, string>
 
 export const copy = {
@@ -105,6 +107,14 @@ export const copy = {
     arrow: '→',
     swatchText: 'Aa',
     passes: 'O par já atinge o Alvo. Nenhuma correção necessária.',
+    apply: (hex: string) => `Aplicar ${hex}`,
+    /** Starts with the visible text, then says the direction and the ratio (OPEN-QUESTIONS 22). */
+    applyName: (hex: string, direction: Direction, ratioText: string) =>
+      `Aplicar ${hex}, ${{ darker: 'mais escura', lighter: 'mais clara' }[direction]}, ${ratioText}:1`,
+    applied: { icon: '✓', text: 'Correção aplicada' },
+    undo: 'Desfazer',
+    appliedSpoken: (hex: string, field: Field, summary: string) => `Correção aplicada: ${hex} no ${FIELD_SPOKEN[field]}. ${summary}`,
+    undoneSpoken: (hex: string, field: Field, summary: string) => `Correção desfeita: ${hex} no ${FIELD_SPOKEN[field]}. ${summary}`,
     unreachable: (field: Field, minimum: number) =>
       `Mudar ${field === 'foreground' ? 'a cor do primeiro plano' : 'a cor de fundo'} não basta: nem a mais clara nem a mais escura chega a ${decimal(minimum)}:1.`,
     /** Why, when the foreground is transparent: the Correção keeps its opacity. */

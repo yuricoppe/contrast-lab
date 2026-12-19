@@ -353,6 +353,34 @@ body {
   border-block-start: var(--border-thin) solid var(--color-border);
 }
 
+.par-view__correction-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Appears like "Link copiado": a 200 ms fade, none with reduced motion. */
+.par-view__correction-applied {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+  animation: par-view-appear var(--motion-duration) ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes par-view-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.par-view__correction-apply {
+  justify-self: start;
+}
+
 .par-view__correction-title {
   margin: 0;
   font-size: var(--font-size-xlarge);

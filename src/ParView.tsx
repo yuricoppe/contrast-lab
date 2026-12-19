@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Rgb, Rgba } from './contrast/contrast.ts'
+import type { Direction } from './contrast/correction.ts'
 import { formatRatio } from './contrast/criteria.ts'
 import type { Verdict } from './contrast/criteria.ts'
 import { toHex, toHexWithAlpha } from './contrast/hex.ts'
@@ -32,7 +33,8 @@ export function ParView() {
   const result = parResult(state)
   // The search walks up to a thousand lightnesses: run it when the pair changes, not on every render.
   const correction = useMemo(() => parCorrection(state), [state])
-  const announcement = useDelayedAnnouncement(state, announcementFor(state, result))
+  const announcement = useDelayedAnnouncement(state, announcementFor(state, result, correction))
+  const focus = useCorrectionFocus(state)
   useLinkInAddressBar(state)
   // The slot above the fields exists only if the page opened on the example or with the link notice;
   // once there, it keeps its space so the fields never jump.
@@ -98,7 +100,23 @@ export function ParView() {
 
       {result && <ResultTable result={result} />}
 
-      {correction && <CorrectionRegion correction={correction} background={state.pair.background} />}
+      {correction && (
+        <CorrectionRegion
+          correction={correction}
+          background={state.pair.background}
+          canUndo={state.undo !== null}
+          onApply={(direction) => {
+            focus.after('apply')
+            dispatch({ type: 'apply', direction })
+          }}
+          onUndo={() => {
+            focus.after('undo')
+            dispatch({ type: 'undo' })
+          }}
+          undoRef={focus.undoRef}
+          applyRef={focus.applyRef}
+        />
+      )}
 
       <details className="par-view__explanation">
         <summary>{copy.explanationTitle}</summary>
@@ -125,7 +143,7 @@ function noResultMessage(state: ParState): string {
 }
 
 /** What the live region says after a change: the result, or why there is none, and what moved. */
-function announcementFor(state: ParState, result: ParResult | null): string | null {
+function announcementFor(state: ParState, result: ParResult | null, correction: ParCorrection | null): string | null {
   // Opened from a link with an unreadable value: say so on load (nothing else is said on load).
   if (state.lastChange === null) return state.linkNotice ? `${linkNoticeText(state)} ${noResultMessage(state)}` : null
   if (!result) {
@@ -142,6 +160,11 @@ function announcementFor(state: ParState, result: ParResult | null): string | nu
   const summary = parts.join(' ')
   if (state.lastChange === 'invert') {
     return copy.invertedSummary(toHex(state.pair.foreground), toHex(state.pair.background), summary)
+  }
+  if ((state.lastChange === 'apply' || state.lastChange === 'undo') && correction) {
+    const { field } = correction
+    const hex = field === 'foreground' ? toHexWithAlpha(state.judgedForeground) : toHex(state.pair.background)
+    return (state.lastChange === 'apply' ? copy.correction.appliedSpoken : copy.correction.undoneSpoken)(hex, field, summary)
   }
   return summary
 }
@@ -395,14 +418,66 @@ function useDelayedAnnouncement(state: ParState, text: string | null): string {
  * or one card per Correção, nearest first. Choosing them (#29) and applying (#28)
  * come later; here the region shows what the default Alvo asks for.
  */
-function CorrectionRegion({ correction, background }: { correction: ParCorrection; background: Rgb }) {
+/**
+ * Focus after applying and undoing (spec, Acessibilidade): the button pressed
+ * goes away, so focus moves to Desfazer after applying, and back to the same
+ * Correção's button after undoing. Set before the event, used after the render.
+ */
+function useCorrectionFocus(state: ParState) {
+  const undoRef = useRef<HTMLButtonElement>(null)
+  const applyButtons = useRef<Partial<Record<Direction, HTMLButtonElement | null>>>({})
+  const pending = useRef<{ to: 'undo' } | { to: 'apply'; direction: Direction } | null>(null)
+  useEffect(() => {
+    const target = pending.current
+    pending.current = null
+    if (target?.to === 'undo') undoRef.current?.focus()
+    if (target?.to === 'apply') applyButtons.current[target.direction]?.focus()
+  }, [state])
+  return {
+    undoRef,
+    applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => {
+      applyButtons.current[direction] = button
+    },
+    after: (action: 'apply' | 'undo') => {
+      const direction = state.undo?.direction
+      pending.current = action === 'apply' ? { to: 'undo' } : direction ? { to: 'apply', direction } : null
+    },
+  }
+}
+
+type CorrectionRegionProps = {
+  correction: ParCorrection
+  background: Rgb
+  canUndo: boolean
+  onApply: (direction: Direction) => void
+  onUndo: () => void
+  undoRef: React.RefObject<HTMLButtonElement | null>
+  applyRef: (direction: Direction) => (button: HTMLButtonElement | null) => void
+}
+
+function CorrectionRegion({ correction, background, canUndo, onApply, onUndo, undoRef, applyRef }: CorrectionRegionProps) {
   const t = copy.correction
   const { before, alvo } = correction
   return (
     <section className="par-view__correction" aria-labelledby="par-correction-title">
-      <h2 id="par-correction-title" className="par-view__correction-title">
-        {t.title}
-      </h2>
+      {/* Variant A: the confirmation and Desfazer beside the title, far from the apply buttons,
+          so a double click cannot apply and undo (OPEN-QUESTIONS 20). */}
+      <div className="par-view__correction-header">
+        <h2 id="par-correction-title" className="par-view__correction-title">
+          {t.title}
+        </h2>
+        {canUndo && (
+          <>
+            <p className="par-view__correction-applied">
+              <span aria-hidden="true">{t.applied.icon} </span>
+              {t.applied.text}
+            </p>
+            <button type="button" ref={undoRef} className="par-view__button" onClick={onUndo}>
+              {t.undo}
+            </button>
+          </>
+        )}
+      </div>
       <dl className="par-view__correction-settings">
         <div>
           <dt>{t.changingLabel}</dt>
@@ -442,6 +517,15 @@ function CorrectionRegion({ correction, background }: { correction: ParCorrectio
               </div>
               <p className="par-view__correction-change">{t.lightnessChange(option.lightness.before, option.lightness.after)}</p>
               {option.colour.a < 1 && <p className="par-view__hint">{t.keepsAlpha(option.colour.a)}</p>}
+              <button
+                type="button"
+                ref={applyRef(option.direction)}
+                className="par-view__button par-view__correction-apply"
+                aria-label={t.applyName(toHexWithAlpha(option.colour), option.direction, formatRatio(option.ratio))}
+                onClick={() => onApply(option.direction)}
+              >
+                {t.apply(toHexWithAlpha(option.colour))}
+              </button>
             </li>
           ))}
         </ul>
