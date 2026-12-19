@@ -46,7 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/')
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
       await expect(resultRow(page, 'Texto normal').getByText('AA: ', { exact: false }).first()).toBeVisible()
-      await expect(resultRow(page, 'Elemento gráfico')).toContainText('AAA: não se aplica')
+      await expect(resultRow(page, 'Elemento gráfico')).toContainText('AAA: não se aplica', { useInnerText: true })
       await expectNoAxeViolations(page)
     })
   })
@@ -83,7 +83,7 @@ test('typing a pair updates the result and announces it once typing stops', asyn
   await expect(page.getByText('4,54:1')).toBeVisible()
   await expect(resultRow(page, 'Texto normal')).toContainText('Passa — 1.4.3, mínimo 4,5:1')
   await expect(resultRow(page, 'Texto normal')).toContainText('Falha — 1.4.6, mínimo 7:1')
-  await expect(resultRow(page, 'Elemento gráfico')).toContainText('Não se aplica')
+  await expect(resultRow(page, 'Elemento gráfico')).toContainText('Não se aplica', { useInnerText: true })
   await expect(live).toHaveText('Razão 4,54 para 1. Passa em 4 de 5 critérios.')
 })
 
