@@ -40,8 +40,20 @@ function pairs(count: number, seed: number): Array<[string, string]> {
     return [fg + alpha, bg]
   })
 }
-/** Pull requests run this many pairs; a scheduled job will run more (#30). */
-const SWEEP = 120
+/**
+ * How many pairs the sweeps open. Pull requests run the default; the
+ * scheduled workflow (.github/workflows/sweep.yml) sets CORRECTION_SWEEP to
+ * run the full set. A setting that is not a positive whole number stops the
+ * run, so a typo never passes as a full sweep of 120 pairs.
+ */
+const SWEEP = sweepSize(import.meta.env.CORRECTION_SWEEP, 120)
+
+function sweepSize(setting: unknown, fallback: number): number {
+  if (setting === undefined || setting === '') return fallback
+  const size = Number(setting)
+  if (!Number.isInteger(size) || size <= 0) throw new Error(`CORRECTION_SWEEP must be a positive whole number, not ${JSON.stringify(setting)}`)
+  return size
+}
 
 describe('Correção of the foreground for the default Alvo', () => {
   it('in the Exemplo, offers only the darker grey #767676, the nearest that reaches 4.5:1', () => {
@@ -120,7 +132,7 @@ describe('Correção of the foreground for the default Alvo', () => {
 
   // Independent oracle: for a neutral grey, changing lightness walks the 256 greys,
   // so the nearest Correção is the nearest grey that passes, found by brute force.
-  it.each(pairs(SWEEP / 4, 7).map(([, bg]) => [bg]))('on %s, a failing grey foreground moves to the nearest passing grey', (bgHex) => {
+  it.each(pairs(Math.ceil(SWEEP / 4), 7).map(([, bg]) => [bg]))('on %s, a failing grey foreground moves to the nearest passing grey', (bgHex) => {
     const bg = rgb(bgHex)
     const passes = (w: number) => contrastRatio(grey(w), bg) >= 4.5
     const failing = [...Array(256).keys()].filter((w) => !passes(w))
@@ -298,7 +310,7 @@ describe('Choosing the Alvo and the colour that changes', () => {
   })
 
   // Under a transparent foreground, each background tried is judged with the foreground composited over it.
-  it.each(pairs(SWEEP / 3, 1234))('for %s on %s, every background Correção reaches the Alvo and is the nearest', (fgHex, bgHex) => {
+  it.each(pairs(Math.ceil(SWEEP / 3), 1234))('for %s on %s, every background Correção reaches the Alvo and is the nearest', (fgHex, bgHex) => {
     const correction = correctionOf(changing(open(fgHex, bgHex), 'background'))
     const fg = readHex(fgHex)!
     const original = correction.before.colour
