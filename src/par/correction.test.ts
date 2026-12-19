@@ -43,13 +43,16 @@ function pairs(count: number, seed: number): Array<[string, string]> {
 /**
  * How many pairs the sweeps open. Pull requests run the default; the
  * scheduled workflow (.github/workflows/sweep.yml) sets CORRECTION_SWEEP to
- * run the full set. Anything but a positive whole number means the default.
+ * run the full set. A setting that is not a positive whole number stops the
+ * run, so a typo never passes as a full sweep of 120 pairs.
  */
 const SWEEP = sweepSize(import.meta.env.CORRECTION_SWEEP, 120)
 
 function sweepSize(setting: unknown, fallback: number): number {
+  if (setting === undefined || setting === '') return fallback
   const size = Number(setting)
-  return Number.isInteger(size) && size > 0 ? size : fallback
+  if (!Number.isInteger(size) || size <= 0) throw new Error(`CORRECTION_SWEEP must be a positive whole number, not ${JSON.stringify(setting)}`)
+  return size
 }
 
 describe('Correção of the foreground for the default Alvo', () => {
