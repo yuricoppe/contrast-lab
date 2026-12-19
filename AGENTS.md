@@ -102,10 +102,10 @@ Conventions:
 - Stack: static site, Vite + React + TypeScript, no server code ([ADR 0002](docs/adr/0002-stack-vite-react-typescript.md), [ADR 0001](docs/adr/0001-sem-conta-tudo-no-navegador.md)).
 - Contrast logic and view state live in pure TypeScript outside React, so tests reach them without a browser; React only renders state.
 - A colour, size or spacing outside the token source is a defect. A new token pair the interface uses goes into `contrastRequirements` in the token source, so the token test checks it in both themes.
-- TypeScript stays on 6.0.x and ESLint on 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do. pnpm is pinned through `packageManager` in `package.json`.
+- TypeScript stays on 6.0.x and ESLint on 9 because typescript-eslint and eslint-plugin-jsx-a11y do not support newer majors yet; upgrade when they do. `@types/node` follows the Node major we run (24, from `.nvmrc` and `engines`), so tooling code cannot use APIs Node 24 lacks. pnpm is pinned through `packageManager` in `package.json`.
 - Two TypeScript projects: `tsconfig.json` for the browser app (no Node types) and `tsconfig.node.json` for the tooling (token generator, configs, e2e); `pnpm typecheck` checks both.
 - Interface text lives in one pt-BR copy module, never inline in components (docs/ux/voice.md).
 - Security headers live in `vercel.json` (strict CSP, nothing inline: no `<script>` or `<style>` in markup, no `style` attributes in HTML; React's `style` prop is fine, it goes through the CSSOM). `vite preview`, and so the e2e suite, serves the same headers; `pnpm dev` does not (Vite injects inline styles and an inline module script there). An e2e test fails on a CSP violation along the main flow.
-- CI runs the commands above on every pull request (jobs `agents-block`, `checks`, `e2e`); when `e2e` fails, its report and traces are in the run's `playwright-report` artifact. Dependabot does not propose the TypeScript and ESLint majors held back above.
+- CI runs the commands above on every pull request (jobs `agents-block`, `checks`, `e2e`); when `e2e` fails, its report and traces are in the run's `playwright-report` artifact. Dependabot does not propose the TypeScript, ESLint and `@types/node` majors held back above.
 
 Docs: `docs/README.md` (index and which source wins when two disagree), `GLOSSARY.md`, `docs/adr/`, `docs/ux/`, `docs/ROADMAP.md`.
