@@ -1,0 +1,68 @@
+/* PROTOTYPE (#26). Tokens only; the person's colours appear only in swatches (principle 4). */
+
+.pc-region { display: grid; gap: var(--space-4); padding-block-start: var(--space-4); border-block-start: var(--border-thin) solid var(--color-border); }
+.pc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.pc-title { margin: 0; font-size: var(--font-size-xlarge); line-height: var(--line-height-heading); }
+.pc-line { margin: 0; }
+.pc-muted { color: var(--color-text-muted); }
+.pc-note { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
+.pc-message { margin: 0; padding: var(--space-4); border: var(--border-thin) dashed var(--color-border); border-radius: var(--radius); font-weight: var(--font-weight-strong); }
+.pc-message p { margin: 0 0 var(--space-3); }
+.pc-message--offer { display: grid; justify-items: start; }
+.pc-applied { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.pc-confirm { margin: 0; font-weight: var(--font-weight-strong); }
+
+.pc-controls { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); align-items: end; }
+.pc-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pc-fieldset legend { padding: 0; margin-block-end: var(--space-1); font-weight: var(--font-weight-strong); }
+.pc-radios { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.pc-radio { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-size); cursor: pointer; }
+.pc-radio input { inline-size: var(--space-6); block-size: var(--space-6); margin: 0; accent-color: var(--color-text); }
+.pc-field { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 18rem; max-width: 100%; }
+.pc-field label { font-weight: var(--font-weight-strong); }
+.pc-select {
+  min-height: var(--control-size); width: 100%; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-background);
+  border: var(--border-thin) solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3);
+}
+
+.pc-swatch {
+  display: inline-grid; place-items: center; inline-size: var(--control-size); block-size: var(--control-size); vertical-align: middle;
+  border: var(--border-thin) solid var(--color-border); border-radius: var(--radius); font-weight: var(--font-weight-bold);
+}
+.pc-sample {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-border); border-radius: var(--radius); min-block-size: calc(var(--control-size) * 2);
+}
+.pc-sample__large { font-size: var(--font-size-xlarge); }
+.pc-sample__graphic { display: inline-grid; place-items: center; inline-size: var(--control-size); block-size: var(--control-size); border: var(--border-thick) solid; border-radius: var(--radius); }
+
+/* A: cards */
+.va-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
+.va-card { display: grid; gap: var(--space-3); align-content: start; justify-items: start; padding: var(--space-4); border: var(--border-thin) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.va-card__title { margin: 0; font-size: var(--font-size-body); }
+.va-card__swatches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.va-card__swatches > div { display: grid; gap: var(--space-1); }
+.va-card__arrow { font-size: var(--font-size-xlarge); }
+
+/* B: sentence and list */
+.pc-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.pc-fieldset--inline { display: contents; }
+.pc-fieldset--inline legend { float: left; margin: 0; }
+.pc-sentence__join, .pc-inline-label { font-weight: var(--font-weight-strong); }
+.vb-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.vb-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding-block: var(--space-3); border-block-end: var(--border-thin) solid var(--color-border); }
+.vb-row__text { flex: 1 1 14rem; min-width: 0; }
+
+/* C: comparison above the table */
+.vc-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-4); }
+.vc-col { margin: 0; display: grid; gap: var(--space-2); align-content: start; justify-items: stretch; }
+.vc-col .par-view__button { justify-self: start; }
+
+/* Floating bar: not part of the design. */
+.proto-bar {
+  position: fixed; inset-block-end: var(--space-4); inset-inline-start: 50%; translate: -50% 0; z-index: 10;
+  display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3);
+  background: var(--color-text); color: var(--color-background); border-radius: var(--space-6); font-size: var(--font-size-small);
+  max-inline-size: calc(100vw - var(--space-4));
+}
+.proto-bar button, .proto-bar select { font: inherit; min-height: var(--space-6); }

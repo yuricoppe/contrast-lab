@@ -18,6 +18,7 @@ import {
   type ParState,
 } from './par/par.ts'
 import { linkSearch, parStateFromLink } from './par/link.ts'
+import { CorrecaoPrototype } from './prototype/CorrecaoPrototype.tsx'
 
 /** Wait this long after the last change before announcing (spec: ~0.5 s). */
 const ANNOUNCE_DELAY_MS = 500
@@ -91,7 +92,10 @@ export function ParView() {
         <CopyLink href={shareHref(state)} disabled={!result} />
       </div>
 
+      {/* PROTOTYPE (#26): the Correção region, dev builds only. */}
+      {import.meta.env.DEV && result && <CorrecaoPrototype slot="above-table" />}
       {result && <ResultTable result={result} />}
+      {import.meta.env.DEV && result && <CorrecaoPrototype slot="below-table" />}
 
       <details className="par-view__explanation">
         <summary>{copy.explanationTitle}</summary>
@@ -284,6 +288,11 @@ function useLinkInAddressBar(state: ParState) {
     // "//host" a cross-origin address and throw. A browser that refuses (or rate-limits) keeps the old address.
     const url = new URL(window.location.href)
     url.search = search
+    // PROTOTYPE (#26): keep the prototype's own switches in the address.
+    for (const k of ['variant', 'cstate']) {
+      const v = new URL(window.location.href).searchParams.get(k)
+      if (import.meta.env.DEV && v) url.searchParams.set(k, v)
+    }
     try {
       window.history.replaceState(window.history.state, '', url)
     } catch {
