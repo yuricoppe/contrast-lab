@@ -59,6 +59,7 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
 - **Stack** (2026-12-18): site estático com Vite, React, TypeScript, pnpm e Node 24; Vitest e Playwright com axe. (Antes suposição 4.) [ADR 0002](./adr/0002-stack-vite-react-typescript.md)
 
 - **Layout da vista Par** (2026-12-18): variante A, Coluna única, do protótipo `prototype/par-layout`. [ux/screens.md](./ux/screens.md#par-layout-escolhido)
+- **Região da Correção** (2026-12-19): variante A, Cartões abaixo da tabela, do protótipo `prototype/correcao`. [ux/screens.md](./ux/screens.md#par-região-da-correção)
 
 - **Deploy na Vercel** (2026-12-18): projeto `contrast-lab` no time "yuricoppe's projects", ligado ao repositório, com preview por pull request. Um push na `main` gera um deploy de produção que espera promoção (`autoAssignCustomDomains` desligado com o sim do dono). [#3](https://github.com/yuricoppe/contrast-lab/issues/3), [MAINTENANCE.md](./MAINTENANCE.md)
 

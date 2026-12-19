@@ -38,7 +38,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 
 ## UX
 
-**Origem do design:** nenhuma para a região da Correção (em [screens.md](../ux/screens.md), "F2: a desenhar"). O restante da vista **Par** segue a [variante A do protótipo `prototype/par-layout`](https://github.com/yuricoppe/contrast-lab/tree/prototype/par-layout). A região da Correção precisa ser desenhada antes de ser construída (ver Notas).
+**Origem do design:** região da Correção: [protótipo `prototype/correcao`, variante A](https://github.com/yuricoppe/contrast-lab/tree/prototype/correcao), escolhida pelo dono em 2026-12-19 ([screens.md](../ux/screens.md#par-região-da-correção)). O restante da vista **Par** segue a [variante A do protótipo `prototype/par-layout`](https://github.com/yuricoppe/contrast-lab/tree/prototype/par-layout). O código dos protótipos não entra no produto: é refeito com testes.
 
 **Fluxos:** [F2 - Corrigir um Par de cores que falha](../ux/flows.md#f2---corrigir-um-par-de-cores-que-falha-job-j2), com Desfazer. F2 parte do estado Pronto de [F1](../ux/flows.md#f1---verificar-um-par-de-cores-job-j1-job-j4), e também do Exemplo, que agora mostra a Correção. Os estados de F2 (Passa no Alvo, Com Correção, Alvo inalcançável) são derivados do par, do Alvo e da cor que muda; não são guardados à parte. Nos estados Inválido e Fundo transparente de F1 não há Correção.
 
@@ -46,13 +46,13 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 
 | Elemento | Estados necessários | Fonte |
 | --- | --- | --- |
-| Região da Correção | Passa no Alvo; Com Correção (uma opção, duas opções); Alvo inalcançável (só a cor escolhida, as duas cores); ausente (Inválido, Fundo transparente); logo após aplicar (com Desfazer) | a desenhar |
-| Grupo "Cor que muda" (primeiro plano, fundo) | padrão, foco, selecionado | a desenhar |
-| Seletor "Alvo" | padrão, foco, aberto (nativo) | a desenhar |
-| Opção de Correção (antes e depois, razão, variação, botão) | padrão; hover, foco e pressionado no botão; primeiro plano com transparência | a desenhar |
-| Botão "Corrigir a cor de fundo" ou "Corrigir a cor do primeiro plano" (oferta em Alvo inalcançável) | padrão, hover, foco, pressionado | a desenhar |
-| Confirmação e botão Desfazer | visível com Desfazer (até a próxima mudança do par), ausente | a desenhar |
-| Vista inteira com a região | tema claro e escuro; desktop; até 320 px; zoom de 200% | a desenhar (segue a variante A) |
+| Região da Correção | Passa no Alvo; Com Correção (uma opção, duas opções); Alvo inalcançável (só a cor escolhida, as duas cores); ausente (Inválido, Fundo transparente); logo após aplicar (com Desfazer) | protótipo `prototype/correcao`, variante A |
+| Grupo "Cor que muda" (primeiro plano, fundo) | padrão, foco, selecionado | protótipo `prototype/correcao`, variante A |
+| Seletor "Alvo" | padrão, foco, aberto (nativo) | protótipo `prototype/correcao`, variante A |
+| Opção de Correção (antes e depois, razão, variação, botão) | padrão; hover, foco e pressionado no botão; primeiro plano com transparência | protótipo `prototype/correcao`, variante A |
+| Botão "Corrigir a cor de fundo" ou "Corrigir a cor do primeiro plano" (oferta em Alvo inalcançável) | padrão, hover, foco, pressionado | protótipo `prototype/correcao`, variante A |
+| Confirmação e botão Desfazer | visível com Desfazer (até a próxima mudança do par), ausente | protótipo `prototype/correcao`, variante A |
+| Vista inteira com a região | tema claro e escuro; desktop; até 320 px; zoom de 200% | protótipo `prototype/correcao`, variante A (temas, desktop e 320 px; o zoom de 200% decorre do reflow em 320 px) |
 
 **Casos de borda:**
 
@@ -79,7 +79,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 **Acessibilidade:** ([accessibility.md](../ux/accessibility.md), J2)
 
 - **Padrões:** "Cor que muda" é um grupo de opções nativo (radio, com `fieldset` e legenda visível); o **Alvo** é um `select` nativo com rótulo visível; cada Correção, a oferta de corrigir a outra cor e o Desfazer são botões. Nada de controle deslizante: a Correção é calculada. [ux/accessibility.md]
-- **Caminho de teclado:** depois da tabela de resultado e antes da explicação dos critérios: grupo "Cor que muda" (setas trocam entre primeiro plano e fundo) → Alvo → botão de cada Correção, a mais próxima primeiro (ou a oferta de corrigir a outra cor) → Desfazer, quando existe. Na ordem visual, em todas as larguras.
+- **Caminho de teclado:** depois da tabela de resultado e antes da explicação dos critérios: Desfazer, quando existe (ao lado do título da região, como na variante A) → grupo "Cor que muda" (setas trocam entre primeiro plano e fundo) → Alvo → botão de cada Correção, a mais próxima primeiro (ou a oferta de corrigir a outra cor). Na ordem visual, em todas as larguras. [#26, protótipo]
 - **Foco:** ao aplicar, o botão apertado some (o par passa a atingir o Alvo); o foco vai para o Desfazer. Ao desfazer, o Desfazer some; o foco vai para o botão da mesma Correção, que volta a existir. Ao aceitar a oferta de corrigir a outra cor, o foco vai para o grupo "Cor que muda". O foco nunca cai no início da página. (Suposição 20.)
 - **Nome dos botões de Correção:** o texto visível é "Aplicar #767676"; o nome acessível começa por ele e acrescenta o sentido e a razão: "Aplicar #767676, mais escura, 4,54:1". [ux/accessibility.md: J2] (Suposição 22.)
 - **Anúncios (região viva educada, a mesma do resumo):**
@@ -97,7 +97,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 | --- | --- |
 | Título da região | "Correção" |
 | Grupo de opções | legenda "Cor que muda"; opções "Primeiro plano", "Fundo" |
-| Seletor | rótulo "Alvo"; opções "Texto normal, AA (1.4.3, mínimo 4,5:1)", "Texto normal, AAA (1.4.6, mínimo 7:1)", "Texto grande, AA (1.4.3, mínimo 3:1)", "Texto grande, AAA (1.4.6, mínimo 4,5:1)", "Elemento gráfico, AA (1.4.11, mínimo 3:1)" |
+| Seletor | rótulo "Alvo"; opções "Texto normal, AA", "Texto normal, AAA", "Texto grande, AA", "Texto grande, AAA", "Elemento gráfico, AA"; abaixo do seletor, o Critério e o mínimo do Alvo escolhido: "1.4.3, mínimo 4,5:1" (associado ao seletor) [#26, protótipo] |
 | Sentido de cada opção | "Mais escura", "Mais clara" |
 | Antes e depois | "Antes: #808080, 3,94:1" / "Depois: #767676, 4,54:1" |
 | Variação | "Luminosidade 60% → 57% (−3 pontos)" (L de OKLCH em porcentagem, inteiro) |
@@ -145,7 +145,8 @@ Os exemplos de valor (60% → 57%) são ilustrativos; o teste afirma a relação
 
 ## Notas
 
-- **Design antes da construção:** a região da Correção não tem fonte de design. Como na primeira slice (#5), um protótipo descartável da região dentro da variante A, com os estados da matriz em claro, escuro, desktop e 320 px, deve ser escolhido pelo dono antes do ticket que a constrói. O resultado vai para [screens.md](../ux/screens.md).
+- **Design da região:** [protótipo `prototype/correcao`, variante A](https://github.com/yuricoppe/contrast-lab/tree/prototype/correcao), escolhida pelo dono em 2026-12-19 ([#26](https://github.com/yuricoppe/contrast-lab/issues/26)). Layout, motivos e variantes descartadas: [screens.md](../ux/screens.md#par-região-da-correção). O protótipo cobre todos os estados da matriz (parâmetro `?cstate=`), em claro e escuro, no desktop e em 320 px; os números dele vêm de uma busca de rascunho, não do módulo de Correção.
+- **O que o protótipo ensinou**, já refletido acima: o seletor nativo não quebra linha e cortava as opções longas a 320 px, então as opções do Alvo ficaram curtas e o Critério e o mínimo do Alvo escolhido aparecem abaixo dele.
 - **Comportamento da busca:** a pesquisa não encontrou referência pública para "a cor mais próxima" (Stark e Adobe não documentam a regra deles). A definição aqui (menor variação de luminosidade em OKLCH cuja cor arredondada atinge o Alvo) é a decisão do dono no grill, com os detalhes de gama e arredondamento assumidos abaixo. [research: contrast-checkers-2026]
 - Suposições registradas em [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md):
   - **18.** Alvo padrão quando nenhum AA falha (texto normal AA, Passa no Alvo), e o padrão acompanha o par até a pessoa escolher um Alvo.
