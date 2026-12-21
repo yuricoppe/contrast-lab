@@ -66,11 +66,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const states = [
         ['?fg=757575&bg=757575', 'Mais clara'],
         ['?fg=1F2937&bg=FFFFFF', 'O par já atinge o Alvo. Nenhuma correção necessária.'],
-        ['?fg=1F293733&bg=FFFFFF', 'A Correção mantém a transparência de 20%, e com ela nenhuma cor chega lá.'],
-        ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a transparência de 70%'],
+        ['?fg=1F293733&bg=FFFFFF', 'A Correção mantém a opacidade de 20%, e com ela nenhuma cor chega lá.'],
+        ['?fg=6B7280B3&bg=FFFFFF', 'Mantém a opacidade de 70%'],
         ['?fg=000000&bg=808080&alvo=normal-aaa', 'Corrigir a cor de fundo'],
         ['?fg=808080&bg=000000&alvo=normal-aaa&muda=bg', 'Corrigir a cor do primeiro plano'],
-        ['?fg=6B7280B3&bg=FFFFFF&muda=bg', 'O primeiro plano tem transparência de 70% e se mistura a qualquer fundo, então nenhum fundo chega lá.'],
+        ['?fg=6B7280B3&bg=FFFFFF&muda=bg', 'O primeiro plano tem opacidade de 70% e se mistura a qualquer fundo, então nenhum fundo chega lá.'],
         ['?fg=777777&bg=777777&alvo=normal-aaa', 'Mudar só uma das cores não basta para chegar a 7:1. Escolha outro Alvo.'],
       ] as const
       for (const width of [1280, 320]) {
