@@ -85,6 +85,7 @@ pnpm typecheck                   # tsc --noEmit
 pnpm lint                        # ESLint with typescript-eslint, react-hooks and jsx-a11y (strict)
 pnpm test                        # Vitest, unit tests under src/**/*.test.ts
 pnpm e2e                         # Playwright + axe against the production build (builds and serves it itself); first run: pnpm exec playwright install chromium
+E2E_BASE_URL=<url> pnpm e2e       # the same suite against a deployment (no local build); a protected one also needs VERCEL_AUTOMATION_BYPASS_SECRET, from the Vercel dashboard, kept out of files and logs
 pnpm build                       # static build to dist/; regenerates tokens first
 pnpm tokens                      # regenerates src/styles/tokens.css from src/design/tokens.ts
 ```
