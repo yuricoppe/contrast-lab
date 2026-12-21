@@ -110,6 +110,8 @@ Modo de decisão: assumir com registro, definido pelo dono em 2026-12-18 (ver `A
     Se estiver errada: desfazer volta ao Exemplo, com o rótulo, e o endereço precisa voltar a ficar sem parâmetros.
 25. **Escolher no Exemplo e Alvo escolhido igual ao padrão no link (#29):** escolher o Alvo ou a cor que muda no Exemplo não encerra o Exemplo (não muda o par), mas o endereço passa a levar o par com a escolha, para que o link reproduza o que está na tela; quem abre esse link vê o par como verificado, sem o rótulo de exemplo. Um Alvo escolhido igual ao padrão não vai para o link (suposição 21), então quem abre o link tem o Alvo padrão, que acompanha o par se ela editar, enquanto o de quem enviou ficou fixo. (2026-12-19) [#29](https://github.com/yuricoppe/contrast-lab/issues/29)
     Se estiver errada: escolher no Exemplo deixa o endereço vazio, ou encerra o Exemplo; ou o link passa a levar todo Alvo escolhido, mesmo igual ao padrão.
+26. **A porcentagem do alfa se chama opacidade (#38):** os textos da Correção dizem "opacidade de 70%" para o alfa 0,70 (`B3` no hex de 8 dígitos), que é o mesmo número e o mesmo nome do painel de preenchimento do Figma, de onde Bia copia a cor. Antes diziam "transparência de 70%", que lia o número ao contrário. (2026-12-21) [#38](https://github.com/yuricoppe/contrast-lab/issues/38)
+    Se estiver errada: os textos dizem "transparência" com o complemento (`B3` vira "transparência de 30%").
 
 ## Em aberto
 

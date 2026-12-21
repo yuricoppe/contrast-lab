@@ -106,7 +106,7 @@ export const copy = {
       // pt-BR: singular below 2 ("0,3 ponto", "1,5 ponto"), plural from 2 on.
       return `Luminosidade ${oneDecimal(before * 100)}% → ${oneDecimal(after * 100)}% (${delta < 0 ? '−' : '+'}${oneDecimal(Math.abs(delta))} ${Math.abs(delta) < 2 ? 'ponto' : 'pontos'})`
     },
-    keepsAlpha: (alpha: number) => `Mantém a transparência de ${Math.round(alpha * 100)}%`,
+    keepsAlpha: (alpha: number) => `Mantém a opacidade de ${Math.round(alpha * 100)}%`,
     /** The swatch's name; the text beside it says whether it is before or after. */
     swatchName: (foreground: string, background: string) => `${foreground} sobre ${background}`,
     arrow: '→',
@@ -131,9 +131,9 @@ export const copy = {
       `${count} ${count === 1 ? 'correção' : 'correções'} para ${USE_NAME[alvo.use].toLowerCase()}, ${alvo.level.toUpperCase()}.`,
     /** Why, when the background changes under a transparent foreground: the foreground mixes with every background. */
     unreachableAlphaBackground: (alpha: number) =>
-      `O primeiro plano tem transparência de ${Math.round(alpha * 100)}% e se mistura a qualquer fundo, então nenhum fundo chega lá.`,
+      `O primeiro plano tem opacidade de ${Math.round(alpha * 100)}% e se mistura a qualquer fundo, então nenhum fundo chega lá.`,
     /** Why, when the foreground is transparent: the Correção keeps its opacity. */
-    unreachableAlpha: (alpha: number) => `A Correção mantém a transparência de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
+    unreachableAlpha: (alpha: number) => `A Correção mantém a opacidade de ${Math.round(alpha * 100)}%, e com ela nenhuma cor chega lá.`,
   },
 
   explanationTitle: 'O que significam estes critérios',
