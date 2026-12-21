@@ -101,7 +101,7 @@ Logo abaixo do resultado, a vista **Par** mostra a **Correção**: a cor mais pr
 | Sentido de cada opção | "Mais escura", "Mais clara" |
 | Antes e depois | "Antes: #808080, 3,94:1" / "Depois: #767676, 4,54:1" |
 | Variação | "Luminosidade 60,0% → 56,6% (−3,4 pontos)" (L de OKLCH em porcentagem, uma casa decimal; suposição 19) |
-| Transparência mantida | "Mantém a opacidade de 70%" |
+| Opacidade mantida | "Mantém a opacidade de 70%" |
 | Botão de cada opção | "Aplicar #767676" (nome acessível: "Aplicar #767676, mais escura, 4,54:1") |
 | Passa no Alvo | "O par já atinge o Alvo. Nenhuma correção necessária." |
 | Alvo inalcançável, só a cor escolhida | "Mudar a cor do primeiro plano não basta: nem a mais clara nem a mais escura chega a 4,5:1." + botão "Corrigir a cor de fundo" (ou o inverso: "Mudar a cor de fundo não basta: …" + "Corrigir a cor do primeiro plano") |
